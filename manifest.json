@@ -1,7 +1,30 @@
 {
   "schema": 1,
-  "latest": "0.1.18",
+  "latest": "0.1.19",
   "releases": [
+    {
+      "version": "0.1.19",
+      "publishedAt": "2026-11-29T21:41:51.047Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270106120000_comment_notifications",
+      "notes": "Capability levels: give each step the model it needs (Basic, Standard, Advanced) from your AI profile, set a level on any work item, and let failing steps step up automatically, asking you first before moving onto a paid model. Also: a 'Models by level' profile editor, Discussion on content pages with reactions, an Invites page in Your settings, the Downloaders role, service accounts labelled as such, and a fix that stops an agent's leftover test runs from overloading your machine.\n\n- Invitations 2b (dashboard): Your settings → Invites, so any member can invite within their allowance\n- Rename comment_notifications migration to , after main's newest (_invite_role)\n- Beta terms acceptance 1 (core): shipped terms, betaTerms query, acceptTerms, acceptInvite's acceptedTermsVersion\n- Capability levels 5b (core): a person approves a step-up onto a metered resource\n- Invitations 3a: move promoteToMember out of downloader.ts to break an import cycle\n- Agent: also stop model-started processes in their own sessions (Bash tool uses setsid)\n- Capability levels 4c (dashboard): show which levels each agent serves\n- Capability levels 2c (dashboard): Models by level editor on the AI profiles page\n- People and pickers: service accounts read \"Service\" and sort before System accounts\n- Discussion 2c: add mirrored/reactions to the comments-policy cache test fixture\n- Capability levels 5a: review fixes -- metered check covers every candidate serving the target, excerpt comment, setWorkStatus reset test\n- Set level dialog: keep Save disabled until the current level loads or a level is picked\n- Docs: Activity Show filter lists Comments in UI conventions; tidy e2e comment\n- Capability levels 2d (agent): run each claimed step on its level's model via modelForWork\n- Give onDemandTemplateStep.test.ts a 30s test timeout\n- Fix flaky secretBox tamper test in gitMirror.test.ts\n",
+      "images": {
+        "core-api": "ghcr.io/functionberry/fozzie-dist-core-api@sha256:aee138e9c8afbc975288acd2fde0b34107f8b17e5efb05d6cb3a4f06d1759608",
+        "dashboard": "ghcr.io/functionberry/fozzie-dist-dashboard@sha256:e3b0ea41a828061bf48ef8ca4db61c11927e29dbcbb9f9b79e886d432e696431",
+        "updater": "ghcr.io/functionberry/fozzie-dist-updater@sha256:19e756d32945ff455ea24e303a54d84c76635089a5b5620da896bc4e421abea8",
+        "agent": "ghcr.io/functionberry/fozzie-dist-agent@sha256:6b6bbbff8480f42b241c5c78237a86803319f53d1d855531bada15faac10df98",
+        "orchestrator": "ghcr.io/functionberry/fozzie-dist-orchestrator@sha256:52e2622cb7c5d75d51171f155df6b6a109c2b8710d2b2f06131d00f8c7c56808"
+      },
+      "composeSha256": "8c50cd7dbe79d5fdf0624f61f06c8f1fb855418b627587e91fb3c1a4aa1bcf64",
+      "migrationsSha256": "243be19738fce1eee15d8efac878bb134d7457deb6055efb20914d8bf380b7d6",
+      "mirrors": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:aee138e9c8afbc975288acd2fde0b34107f8b17e5efb05d6cb3a4f06d1759608",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:e3b0ea41a828061bf48ef8ca4db61c11927e29dbcbb9f9b79e886d432e696431",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:19e756d32945ff455ea24e303a54d84c76635089a5b5620da896bc4e421abea8",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:6b6bbbff8480f42b241c5c78237a86803319f53d1d855531bada15faac10df98",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:52e2622cb7c5d75d51171f155df6b6a109c2b8710d2b2f06131d00f8c7c56808"
+      }
+    },
     {
       "version": "0.1.18",
       "publishedAt": "2026-11-27T23:39:31.854Z",
