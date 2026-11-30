@@ -1,7 +1,30 @@
 {
   "schema": 1,
-  "latest": "0.1.19",
+  "latest": "0.1.20",
   "releases": [
+    {
+      "version": "0.1.20",
+      "publishedAt": "2026-11-30T05:45:02.236Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270110120000_invite_person_pause",
+      "notes": "Privacy fix: people's sign-in email addresses are now visible only to themselves and to user admins, on every screen and API. Also: admin controls for each person's invite allowance, and a fix to removing Release testers from an invite branch.\n\n- Privacy: sign-in emails visible only to the person and users-area admins\n- Invitations 2c (dashboard): admin invite allowance controls\n- Invitations 2a: removeReleaseTestersFromInviteBranch refuses a non-person root\n",
+      "images": {
+        "core-api": "ghcr.io/functionberry/fozzie-dist-core-api@sha256:f6ba92f9f42820a73e6c6225b5bb33f5f3b663b629edfc582bd6365635f9ac62",
+        "dashboard": "ghcr.io/functionberry/fozzie-dist-dashboard@sha256:4d94b208b6abb707eecef87ca23c3d410226daf30127e77a1e63a94b032f3fdb",
+        "updater": "ghcr.io/functionberry/fozzie-dist-updater@sha256:16092bbfaf2a744373b5b8905f40f0165a81961e7bd1952f19b7ac39a3afa7cd",
+        "agent": "ghcr.io/functionberry/fozzie-dist-agent@sha256:0d5e77cf9f3def2dd500204b9fca29e6db6d92d0f0d34b83980ee745f6e0e2b2",
+        "orchestrator": "ghcr.io/functionberry/fozzie-dist-orchestrator@sha256:4b0dbb1f8ea53825be0b4f5351372190b96a32f00f5e48ef5c450d898ef9a92a"
+      },
+      "composeSha256": "8c50cd7dbe79d5fdf0624f61f06c8f1fb855418b627587e91fb3c1a4aa1bcf64",
+      "migrationsSha256": "b9583d42b38a5917f3f3b8f0d04bbce61b5fab9e8420d4de86f9101a82e83827",
+      "mirrors": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:f6ba92f9f42820a73e6c6225b5bb33f5f3b663b629edfc582bd6365635f9ac62",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:4d94b208b6abb707eecef87ca23c3d410226daf30127e77a1e63a94b032f3fdb",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:16092bbfaf2a744373b5b8905f40f0165a81961e7bd1952f19b7ac39a3afa7cd",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:0d5e77cf9f3def2dd500204b9fca29e6db6d92d0f0d34b83980ee745f6e0e2b2",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:4b0dbb1f8ea53825be0b4f5351372190b96a32f00f5e48ef5c450d898ef9a92a"
+      }
+    },
     {
       "version": "0.1.19",
       "publishedAt": "2026-11-29T21:41:51.047Z",
