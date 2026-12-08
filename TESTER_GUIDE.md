@@ -28,6 +28,21 @@ you may still see the old name in URLs, package names and settings.
 2. Mark adds you to the **Release testers** group. Until he has, the
    installer can log in but can't download Fozria.
 
+## The beta terms
+
+Fozria's private beta has its own licence and terms:
+<https://releases.functionberry.com/TERMS.md>.
+
+- You accept them when you create your account or accept an invite.
+  Existing accounts are asked once at their next sign-in, and again
+  whenever the terms change.
+- The installer shows a short notice and asks you to accept them (y/N).
+  With no terminal to ask on, pass `--accept-terms` or set
+  `FOZRIA_ACCEPT_TERMS=1`.
+- The installer remembers your answer in the install's `.env`, and asks
+  again only when the terms change.
+- `--yes` doesn't accept them for you.
+
 ## The install command
 
 The easiest way to install: on app.functionberry.com open **Your settings
@@ -61,23 +76,6 @@ one:
 Pick whatever expiry you're happy with. When it expires, make a new one
 and re-run the installer.
 
-### Already testing with a GitHub token?
-
-Fozria's downloads are moving from GitHub's registry (`ghcr.io`) to
-`registry.functionberry.com`. When you re-run the installer in a
-terminal, it now offers to switch your install to your
-app.functionberry.com account. The easiest way is to run the command from
-**Your settings → Install Fozria on your machine** instead (see
-[The install command](#the-install-command)); or say yes and enter your
-app.functionberry.com email and API token (see
-[Moving an existing install](#moving-an-existing-install)). If you say
-no, or run it with `--yes`, it carries on with `ghcr.io` as before, and
-your GitHub token keeps working until those downloads are retired. If it
-expires before you switch, create a new
-**classic** token with only `read:packages` ticked at
-<https://github.com/settings/tokens/new?scopes=read:packages&description=Fozzie%20beta>,
-and re-run the installer.
-
 ## Installing
 
 On app.functionberry.com open **Your settings → Install Fozria on your
@@ -107,11 +105,13 @@ it may not need to ask. It then offers to save your email and API token
 anyway: in-app updates will need them (see [Updating](#updating)). You can skip that and
 add them later by re-running the installer.
 
-To run it without any questions, add `--yes` after the install command's
-code, or set the credentials in the environment and pass `--yes`:
+To run it without any questions, add `--yes --accept-terms` after the
+install command's code, or set the credentials in the environment and
+pass `--yes --accept-terms` (`--accept-terms` accepts [the beta
+terms](#the-beta-terms)):
 
 ```sh
-curl -fsSL https://releases.functionberry.com/install.sh | FOZRIA_REGISTRY_USERNAME=you@example.com FOZRIA_REGISTRY_TOKEN=... bash -s -- --yes
+curl -fsSL https://releases.functionberry.com/install.sh | FOZRIA_REGISTRY_USERNAME=you@example.com FOZRIA_REGISTRY_TOKEN=... bash -s -- --yes --accept-terms
 ```
 
 ## More than one instance, and other ports
@@ -203,8 +203,8 @@ with `--registry-domain`:
 - `docker-compose.yml`, which describes the containers. The installer
   replaces it on every run.
 - `.env`, which holds your instance's settings and **secrets**: its
-  database password, its encryption key and **your Fozria API token**
-  (or, if you're still on one, your GitHub token), which is kept there so that in-app updates can download new versions. It's
+  database password, its encryption key and **your Fozria API token**,
+  which is kept there so that in-app updates can download new versions. It's
   readable only by you (`chmod 600`). Don't share it or commit it
   anywhere. The installer keeps any line you add to it, for example SMTP
   settings.
@@ -332,6 +332,16 @@ isn't, start Fozria first (see [Stopping and starting](#stopping-and-starting)).
 Anyone with a terminal on this computer can do this, so it works even when
 you're the only admin.
 
+If you can sign in but a permission change has locked everyone (admins
+included) out of something, the same terminal can list and undo it.
+This shows every Deny that could cause it and changes nothing; it then
+tells you how to remove one with `--revoke <permission id>`, or put the
+default grants back with `--restore-seed-grants`:
+
+```sh
+docker compose -p fozzie-local --env-file .env exec --user node core-api node dist/adminCli.js permission-lockout
+```
+
 ## Stopping and starting
 
 ```sh
@@ -382,9 +392,8 @@ docker logout registry.functionberry.com
 ```
 
 Then revoke the API token on <https://app.functionberry.com>, under **Your
-settings → API tokens**. If you used a GitHub token, also run
-`docker logout ghcr.io` and revoke it at
-<https://github.com/settings/tokens>.
+settings → API tokens** (and `docker logout ghcr.io` if you ever used a
+GitHub token).
 
 Only delete the `~/fozzie` directory after `down -v`: deleting it after a
 plain `down` leaves your data behind with nothing that can open it.
@@ -598,21 +607,6 @@ Release testers, then run the installer again.
 
 **"Too many login attempts".** Too many tries from your network in a short
 time. Wait a few minutes, then run the installer again.
-
-The next three are for testers still on a GitHub token (see
-[Already testing with a GitHub token?](#already-testing-with-a-github-token)).
-
-**`unauthorized`, or "GitHub didn't accept that username and token".** The
-username or token is wrong, or the token has expired or been revoked.
-Create a new classic token with only `read:packages` ticked and run the
-installer again.
-
-**`denied`, or "your GitHub account hasn't been given access".** Your
-account doesn't have access to the packages yet. Check you've accepted
-every invite, or ask Mark to add your GitHub username.
-
-**"That token is missing the read:packages scope."** The token was created
-without `read:packages`. Create a new one with only that ticked.
 
 **A port is already in use.** Something else on your machine is using
 4000 or 5173 (or the ports you picked). Re-run the installer with other

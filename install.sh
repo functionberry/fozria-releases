@@ -220,8 +220,14 @@ INSTALL_CODE_REGEX="^[${INSTALL_CODE_CHARS}]{4}-?[${INSTALL_CODE_CHARS}]{4}-?[${
 # and COMPOSE_PROFILES's comma-separated list).
 INSTALL_ENV_VALUE_REGEX="^[${INSTALL_UPPER}${INSTALL_LOWER}${INSTALL_DIGITS}+/=._:@,-]+\$"
 
+# The version of the Fozria beta terms (core/system-content/terms/<date>.md,
+# ADR-0343) this installer asks people to accept. Remembered in .env as
+# FOZRIA_TERMS_ACCEPTED; a test in scripts/test.sh keeps it equal to the
+# newest terms file, so changing the terms without the installer fails.
+INSTALL_TERMS_VERSION="2026-11-28"
+
 # The keys install_merge_env owns, in the order it appends them.
-INSTALL_MANAGED_KEYS="FOZZIE_VERSION FOZZIE_CORE_API_IMAGE FOZZIE_DASHBOARD_IMAGE FOZZIE_UPDATER_IMAGE POSTGRES_PASSWORD FOZZIE_ENCRYPTION_KEY FOZZIE_UPDATER_TOKEN CORE_API_PORT DASHBOARD_PORT GHCR_USERNAME GHCR_TOKEN COMPOSE_PROJECT FOZZIE_INSTALL_DIR FOZZIE_AGENT_IMAGE FOZZIE_ORCHESTRATOR_IMAGE FOZZIE_ORCHESTRATOR_HEARTBEAT_SECRET FOZZIE_INSTANCE_NAME FOZZIE_AGENTS_ENABLED COMPOSE_PROFILES FOZZIE_BIND_ADDRESS FOZZIE_PUBLIC_HOST FOZZIE_DASHBOARD_URL FOZZIE_CORE_PUBLIC_URL FOZZIE_DOMAIN FOZZIE_TRUSTED_PROXY_HOPS FOZZIE_HSTS FOZZIE_REGISTRY_DOMAIN FOZZIE_REGISTRY_HTTP_SECRET FOZRIA_REGISTRY_USERNAME FOZRIA_REGISTRY_TOKEN"
+INSTALL_MANAGED_KEYS="FOZZIE_VERSION FOZZIE_CORE_API_IMAGE FOZZIE_DASHBOARD_IMAGE FOZZIE_UPDATER_IMAGE POSTGRES_PASSWORD FOZZIE_ENCRYPTION_KEY FOZZIE_UPDATER_TOKEN CORE_API_PORT DASHBOARD_PORT GHCR_USERNAME GHCR_TOKEN COMPOSE_PROJECT FOZZIE_INSTALL_DIR FOZZIE_AGENT_IMAGE FOZZIE_ORCHESTRATOR_IMAGE FOZZIE_ORCHESTRATOR_HEARTBEAT_SECRET FOZZIE_INSTANCE_NAME FOZZIE_AGENTS_ENABLED COMPOSE_PROFILES FOZZIE_BIND_ADDRESS FOZZIE_PUBLIC_HOST FOZZIE_DASHBOARD_URL FOZZIE_CORE_PUBLIC_URL FOZZIE_DOMAIN FOZZIE_TRUSTED_PROXY_HOPS FOZZIE_HSTS FOZZIE_REGISTRY_DOMAIN FOZZIE_REGISTRY_HTTP_SECRET FOZRIA_REGISTRY_USERNAME FOZRIA_REGISTRY_TOKEN FOZRIA_TERMS_ACCEPTED"
 
 INSTALL_ENV_HEADER="# Managed by the Fozria installer: it rewrites the keys it manages on every run and keeps every other line. Holds secrets -- keep it private."
 # The header before the product was renamed Fozria: existing installs' .env
@@ -306,20 +312,22 @@ Options:
   --uninstall             Remove this instance: asks whether to keep its data
                           (and .env, which that data needs) or delete
                           everything. Needs a terminal; --yes doesn't skip it.
+  --accept-terms          Accept the Fozria beta terms
+                          (https://releases.functionberry.com/TERMS.md)
+                          without being asked: for runs with no terminal.
+                          Remembered in .env; asked again only when the
+                          terms change. --yes doesn't accept them.
   --yes, -y               Don't ask for confirmation.
   --help, -h              Show this help.
 
 Environment:
+  FOZRIA_ACCEPT_TERMS=1       The same as --accept-terms.
   FOZRIA_REGISTRY_USERNAME, FOZRIA_REGISTRY_TOKEN
                               Your app.functionberry.com account's email
                               and an API token made there (Your settings →
                               API tokens), to log in to
                               registry.functionberry.com without being
                               asked. --code is the easier way.
-  GHCR_USERNAME, GHCR_TOKEN   Your GitHub username and read:packages token,
-                              to log in to ghcr.io without being asked: for
-                              existing testers still on a GitHub token, and
-                              older releases that are only on ghcr.io.
 USAGE
 }
 
@@ -447,7 +455,8 @@ install_default_dir() {
 
 # Parses install.sh's arguments into INSTALL_NAME, INSTALL_PROJECT,
 # INSTALL_DIR, INSTALL_CORE_PORT, INSTALL_DASHBOARD_PORT,
-# INSTALL_IMPORT_ENV, INSTALL_YES, INSTALL_HELP, INSTALL_UNINSTALL and
+# INSTALL_IMPORT_ENV, INSTALL_YES, INSTALL_ACCEPT_TERMS (--accept-terms,
+# ADR-0343), INSTALL_HELP, INSTALL_UNINSTALL and
 # INSTALL_LOCALHOST_ONLY (true/false), INSTALL_AGENTS (on for
 # --with-agents, off for --no-agents, "" for neither), and
 # INSTALL_BIND_ADDRESS and INSTALL_PUBLIC_HOST ("" when not given; see
@@ -480,6 +489,7 @@ install_parse_args() {
   INSTALL_DASHBOARD_PORT=""
   INSTALL_IMPORT_ENV=""
   INSTALL_YES=false
+  INSTALL_ACCEPT_TERMS=false
   INSTALL_HELP=false
   INSTALL_UNINSTALL=false
   INSTALL_AGENTS=""
@@ -507,6 +517,11 @@ install_parse_args() {
         ;;
       --uninstall)
         INSTALL_UNINSTALL=true
+        shift
+        continue
+        ;;
+      --accept-terms)
+        INSTALL_ACCEPT_TERMS=true
         shift
         continue
         ;;
@@ -746,6 +761,46 @@ install_agents_wanted() {
     *) echo true ;;
   esac
   return 0
+}
+
+# True (0) iff VALUE (FOZRIA_ACCEPT_TERMS) accepts the beta terms
+# (ADR-0343): exactly 1 or true. Anything else, empty included, doesn't.
+#   install_terms_accept_env VALUE
+install_terms_accept_env() {
+  case "${1:-}" in
+    1 | true) return 0 ;;
+  esac
+  return 1
+}
+
+# Echoes where this run stands on the Fozria beta terms (ADR-0343):
+#   accepted -- ENV_FILE's FOZRIA_TERMS_ACCEPTED is INSTALL_TERMS_VERSION,
+#     so they were accepted before and haven't changed since;
+#   given -- otherwise, FLAG (INSTALL_ACCEPT_TERMS) is true or ENVVALUE
+#     (FOZRIA_ACCEPT_TERMS) passes install_terms_accept_env;
+#   ask -- otherwise: the installer must ask, or refuse with no terminal.
+# A missing ENV_FILE is fine, and a remembered older version (or any
+# other value) never counts as accepted. Always returns 0.
+#   install_terms_state ENV_FILE FLAG ENVVALUE
+install_terms_state() {
+  local env_file="${1:-}" flag="${2:-false}" env_value="${3:-}"
+  if [ "$(install_env_get "$env_file" FOZRIA_TERMS_ACCEPTED)" = "$INSTALL_TERMS_VERSION" ]; then
+    echo accepted
+  elif [ "$flag" = true ] || install_terms_accept_env "$env_value"; then
+    echo given
+  else
+    echo ask
+  fi
+  return 0
+}
+
+# Prints the short notice shown before asking to accept the beta terms
+# (ADR-0343), with URL, where the full terms are published.
+#   install_terms_notice URL
+install_terms_notice() {
+  echo "Fozria is private-beta software, provided as is, for evaluation and personal use only."
+  echo "Read the Fozria beta licence and terms: $1"
+  echo "By installing Fozria you accept them."
 }
 
 # Echoes the domain this install should serve at over HTTPS through the
@@ -1322,11 +1377,23 @@ install_image_regex() {
   printf '^(ghcr\\.io/functionberry/fozzie-dist-%s|registry\\.functionberry\\.com/fozria-dist-%s)@sha256:[0123456789abcdef]{64}$\n' "$1" "$1"
 }
 
-# The mirror-ref regex for one service (ADR-0329): its copy on the Fozria
-# registry only, the same shape release.ts requires of a manifest mirror.
-# A latest.env *_MIRROR line is always the registry copy, never ghcr.io.
+# The mirror-ref regex for one service (ADR-0329): the same two hosts as
+# install_image_regex. A latest.env *_MIRROR line is the copy on whichever
+# host its *_IMAGE line isn't on -- the registry copy under a ghcr.io image
+# (shape A), the ghcr.io copy under a registry image (shape B) --
+# which install_parse_latest_env checks.
 install_mirror_regex() {
-  printf '^registry\\.functionberry\\.com/fozria-dist-%s@sha256:[0123456789abcdef]{64}$\n' "$1"
+  printf '^(ghcr\\.io/functionberry/fozzie-dist-%s|registry\\.functionberry\\.com/fozria-dist-%s)@sha256:[0123456789abcdef]{64}$\n' "$1" "$1"
+}
+
+# install_ref_host REF: echoes ghcr for a ghcr.io ref, registry for
+# anything else. Only for a ref one of the regexes above has already
+# matched, so anything not on ghcr.io is on the registry.
+install_ref_host() {
+  case "$1" in
+    ghcr.io/*) echo ghcr ;;
+    *) echo registry ;;
+  esac
 }
 
 # Validates latest.env -- given as a file path, or as its text -- without
@@ -1340,17 +1407,27 @@ install_mirror_regex() {
 # FOZZIE_ORCHESTRATOR_IMAGE are optional: releases before they were
 # published, and edge releases, don't have them.
 # Each image may also have a FOZZIE_<SERVICE>_MIRROR (ADR-0329): its copy
-# at registry.functionberry.com/fozria-dist-<service>, which needs that
-# service's image line and must have the same digest.
+# on the other host, which needs that service's image line and must have
+# the same digest. latest.env comes in three shapes:
+#   A: ghcr.io images, each optionally with a registry mirror;
+#   B: registry images, each optionally with a ghcr.io mirror;
+#   C: registry images and no mirrors.
+# Every FOZZIE_*_IMAGE line must be on one host, and every mirror on the
+# other host from its image.
 # On success sets LATEST_VERSION, LATEST_CORE_API_IMAGE,
 # LATEST_DASHBOARD_IMAGE, LATEST_UPDATER_IMAGE, LATEST_AGENT_IMAGE and
 # LATEST_ORCHESTRATOR_IMAGE (the last two empty when absent), plus
 # LATEST_CORE_API_MIRROR, LATEST_DASHBOARD_MIRROR, LATEST_UPDATER_MIRROR,
-# LATEST_AGENT_MIRROR and LATEST_ORCHESTRATOR_MIRROR (each empty when
-# absent); on failure leaves them all empty, echoes why to stderr and
-# returns 1.
+# LATEST_AGENT_MIRROR and LATEST_ORCHESTRATOR_MIRROR, normalised whatever
+# the shape: a service's MIRROR is its registry copy (empty when it has
+# none), and its IMAGE its ghcr.io copy, or its registry copy when it has
+# no ghcr.io copy. A service with no image line leaves both empty. Also
+# sets LATEST_ON_GHCR: true when every image present has a ghcr.io copy
+# (shape A, or shape B with a mirror for each), else false. On failure
+# leaves them all empty, echoes why to stderr and returns 1.
 install_parse_latest_env() {
   local input="$1" text line key value re seen=" " n=0 mkey mirror primary
+  local host image ghcr_copy registry_copy on_ghcr=true
   local version="" core="" dashboard="" updater="" agent="" orchestrator=""
   local core_m="" dashboard_m="" updater_m="" agent_m="" orchestrator_m=""
   LATEST_VERSION=""
@@ -1364,6 +1441,7 @@ install_parse_latest_env() {
   LATEST_UPDATER_MIRROR=""
   LATEST_AGENT_MIRROR=""
   LATEST_ORCHESTRATOR_MIRROR=""
+  LATEST_ON_GHCR=""
   if [ -f "$input" ]; then
     text="$(cat "$input")" || return 1
   else
@@ -1449,7 +1527,19 @@ install_parse_latest_env() {
         ;;
     esac
   done
-  # Each mirror needs its image, at the same digest.
+  # Every image is on one host -- core-api's, which the regex has already
+  # pinned to ghcr.io or the registry.
+  host="$(install_ref_host "$core")"
+  for primary in "$dashboard" "$updater" "$agent" "$orchestrator"; do
+    [ -n "$primary" ] || continue
+    if [ "$(install_ref_host "$primary")" != "$host" ]; then
+      echo "latest.env's FOZZIE_*_IMAGE lines aren't all on one host" >&2
+      return 1
+    fi
+  done
+  # Each mirror needs its image, at the same digest, on the other host.
+  # Then each service's registry copy becomes its mirror, and its ghcr.io
+  # copy (or, without one, its registry copy) its image.
   for mkey in CORE_API DASHBOARD UPDATER AGENT ORCHESTRATOR; do
     case "$mkey" in
       CORE_API) mirror="$core_m" primary="$core" ;;
@@ -1458,15 +1548,35 @@ install_parse_latest_env() {
       AGENT) mirror="$agent_m" primary="$agent" ;;
       ORCHESTRATOR) mirror="$orchestrator_m" primary="$orchestrator" ;;
     esac
-    [ -n "$mirror" ] || continue
+    [ -n "$primary" ] || [ -n "$mirror" ] || continue
     if [ -z "$primary" ]; then
       printf 'latest.env has FOZZIE_%s_MIRROR but no FOZZIE_%s_IMAGE\n' "$mkey" "$mkey" >&2
       return 1
     fi
-    if [ "${mirror##*@}" != "${primary##*@}" ]; then
-      printf "latest.env FOZZIE_%s_MIRROR's digest isn't FOZZIE_%s_IMAGE's\n" "$mkey" "$mkey" >&2
-      return 1
+    if [ -n "$mirror" ]; then
+      if [ "${mirror##*@}" != "${primary##*@}" ]; then
+        printf "latest.env FOZZIE_%s_MIRROR's digest isn't FOZZIE_%s_IMAGE's\n" "$mkey" "$mkey" >&2
+        return 1
+      fi
+      if [ "$(install_ref_host "$mirror")" = "$host" ]; then
+        printf 'latest.env FOZZIE_%s_MIRROR is on the same host as FOZZIE_%s_IMAGE\n' "$mkey" "$mkey" >&2
+        return 1
+      fi
     fi
+    if [ "$host" = ghcr ]; then
+      ghcr_copy="$primary" registry_copy="$mirror"
+    else
+      ghcr_copy="$mirror" registry_copy="$primary"
+    fi
+    [ -n "$ghcr_copy" ] || on_ghcr=false
+    image="${ghcr_copy:-$registry_copy}"
+    case "$mkey" in
+      CORE_API) core="$image" core_m="$registry_copy" ;;
+      DASHBOARD) dashboard="$image" dashboard_m="$registry_copy" ;;
+      UPDATER) updater="$image" updater_m="$registry_copy" ;;
+      AGENT) agent="$image" agent_m="$registry_copy" ;;
+      ORCHESTRATOR) orchestrator="$image" orchestrator_m="$registry_copy" ;;
+    esac
   done
   LATEST_VERSION="$version"
   LATEST_CORE_API_IMAGE="$core"
@@ -1481,6 +1591,7 @@ install_parse_latest_env() {
     LATEST_UPDATER_MIRROR="$updater_m"
     LATEST_AGENT_MIRROR="$agent_m"
     LATEST_ORCHESTRATOR_MIRROR="$orchestrator_m"
+    LATEST_ON_GHCR="$on_ghcr"
   }
   return 0
 }
@@ -1550,6 +1661,7 @@ install_managed_value() {
     FOZZIE_REGISTRY_HTTP_SECRET) printf '%s\n' "$m_FOZZIE_REGISTRY_HTTP_SECRET" ;;
     FOZRIA_REGISTRY_USERNAME) printf '%s\n' "$m_FOZRIA_REGISTRY_USERNAME" ;;
     FOZRIA_REGISTRY_TOKEN) printf '%s\n' "$m_FOZRIA_REGISTRY_TOKEN" ;;
+    FOZRIA_TERMS_ACCEPTED) printf '%s\n' "$m_FOZRIA_TERMS_ACCEPTED" ;;
   esac
 }
 
@@ -1568,6 +1680,9 @@ install_managed_value() {
 #   FOZRIA_REGISTRY_USERNAME, FOZRIA_REGISTRY_TOKEN (ADR-0329): the newly
 #     entered value, existing -- so an install without them keeps its .env
 #     unchanged;
+#   FOZRIA_TERMS_ACCEPTED (ADR-0343): the version of the beta terms
+#     accepted this run (NEW_TERMS_VERSION), else existing -- so an
+#     install that never accepted them keeps its .env unchanged;
 #   COMPOSE_PROJECT, FOZZIE_INSTALL_DIR (for the updater), and
 #     FOZZIE_INSTANCE_NAME: always this run's PROJECT, absolute DIR and
 #     NAME, never kept from the existing file;
@@ -1622,7 +1737,7 @@ install_managed_value() {
 #     FLAG_AGENTS AGENTS_AVAILABLE FLAG_BIND_ADDRESS FLAG_PUBLIC_HOST \
 #     LOCALHOST_ONLY FLAG_DOMAIN NO_DOMAIN FLAG_HSTS \
 #     FLAG_REGISTRY_DOMAIN NO_REGISTRY CANDIDATE_REGISTRY_SECRET \
-#     NEW_FOZRIA_USERNAME NEW_FOZRIA_TOKEN
+#     NEW_FOZRIA_USERNAME NEW_FOZRIA_TOKEN [NEW_TERMS_VERSION]
 install_merge_env() {
   local existing="$1" import="$2" flag_core="$3" flag_dash="$4"
   local new_user="$5" new_token="$6" cand_password="$7" cand_key="$8" cand_updater="$9"
@@ -1632,7 +1747,7 @@ install_merge_env() {
   local flag_bind="${16:-}" flag_host="${17:-}" localhost_only="${18:-false}"
   local flag_domain="${19:-}" no_domain="${20:-false}" flag_hsts="${21:-}"
   local flag_registry="${22:-}" no_registry="${23:-false}" cand_registry_secret="${24:-}"
-  local new_fozria_user="${25:-}" new_fozria_token="${26:-}"
+  local new_fozria_user="${25:-}" new_fozria_token="${26:-}" new_terms="${27:-}"
   local key value line emitted=" " other_net=false
   local m_FOZZIE_VERSION="$LATEST_VERSION"
   local m_FOZZIE_CORE_API_IMAGE="$LATEST_CORE_API_IMAGE"
@@ -1646,7 +1761,7 @@ install_merge_env() {
   local m_FOZZIE_BIND_ADDRESS m_FOZZIE_PUBLIC_HOST m_FOZZIE_DASHBOARD_URL m_FOZZIE_CORE_PUBLIC_URL
   local m_FOZZIE_DOMAIN m_FOZZIE_TRUSTED_PROXY_HOPS="" m_FOZZIE_HSTS
   local m_FOZZIE_REGISTRY_DOMAIN m_FOZZIE_REGISTRY_HTTP_SECRET
-  local m_FOZRIA_REGISTRY_USERNAME m_FOZRIA_REGISTRY_TOKEN
+  local m_FOZRIA_REGISTRY_USERNAME m_FOZRIA_REGISTRY_TOKEN m_FOZRIA_TERMS_ACCEPTED
 
   m_POSTGRES_PASSWORD="$(install_env_get "$import" POSTGRES_PASSWORD)"
   [ -n "$m_POSTGRES_PASSWORD" ] || m_POSTGRES_PASSWORD="$(install_env_get "$existing" POSTGRES_PASSWORD)"
@@ -1708,6 +1823,9 @@ install_merge_env() {
   [ -n "$m_FOZRIA_REGISTRY_USERNAME" ] || m_FOZRIA_REGISTRY_USERNAME="$(install_env_get "$existing" FOZRIA_REGISTRY_USERNAME)"
   m_FOZRIA_REGISTRY_TOKEN="$new_fozria_token"
   [ -n "$m_FOZRIA_REGISTRY_TOKEN" ] || m_FOZRIA_REGISTRY_TOKEN="$(install_env_get "$existing" FOZRIA_REGISTRY_TOKEN)"
+
+  m_FOZRIA_TERMS_ACCEPTED="$new_terms"
+  [ -n "$m_FOZRIA_TERMS_ACCEPTED" ] || m_FOZRIA_TERMS_ACCEPTED="$(install_env_get "$existing" FOZRIA_TERMS_ACCEPTED)"
 
   for key in FOZZIE_VERSION FOZZIE_CORE_API_IMAGE FOZZIE_DASHBOARD_IMAGE FOZZIE_UPDATER_IMAGE POSTGRES_PASSWORD FOZZIE_ENCRYPTION_KEY FOZZIE_UPDATER_TOKEN FOZZIE_ORCHESTRATOR_HEARTBEAT_SECRET COMPOSE_PROJECT FOZZIE_INSTALL_DIR; do
     value="$(install_managed_value "$key")"
@@ -2061,8 +2179,9 @@ install_code_error_message() {
 
 # Switches every LATEST_<SERVICE>_IMAGE that has a mirror to that mirror
 # (ADR-0329), once the installer has pulled from the Fozria registry, so
-# .env and `docker compose pull` use the refs it can actually reach. An
-# empty mirror leaves its image as it is.
+# .env and `docker compose pull` use the refs it can actually reach. After
+# install_parse_latest_env a non-empty mirror is always the registry copy,
+# whatever latest.env's shape. An empty mirror leaves its image as it is.
 install_use_mirrors() {
   [ -z "$LATEST_CORE_API_MIRROR" ] || LATEST_CORE_API_IMAGE="$LATEST_CORE_API_MIRROR"
   [ -z "$LATEST_DASHBOARD_MIRROR" ] || LATEST_DASHBOARD_IMAGE="$LATEST_DASHBOARD_MIRROR"
@@ -2362,11 +2481,16 @@ swap_install_code() {
 
 # registry_fall_back CONTEXT OUTPUT EMAIL: after a network or
 # missing-image failure on the Fozria registry, returns 0 (so the caller
-# carries on with ghcr.io) when ghcr.io can work -- GitHub credentials in
+# carries on with ghcr.io) when ghcr.io can work -- the release is on
+# ghcr.io at all (LATEST_ON_GHCR), and there are GitHub credentials in
 # the environment or .env, or a plain pull of the ghcr.io core-api image
-# works without them. Otherwise dies with the registry's message.
+# works without them. Otherwise dies with the registry's message: a
+# release that's only on the registry never touches ghcr.io.
 registry_fall_back() {
   local context="$1" output="$2" email="$3" reason
+  if [ "$LATEST_ON_GHCR" != true ]; then
+    die "$(install_registry_error_message "$context" "$output" "$email")"
+  fi
   case "$(install_registry_error_category "$context" "$output")" in
     network) reason="it couldn't be reached" ;;
     *) reason="this release's image isn't there" ;;
@@ -2830,6 +2954,34 @@ main() {
       "  curl -fsSL $FOZZIE_RELEASES_URL/install.sh | bash -s -- --name $NAME --core-port 4001 --dashboard-port 5174"
   fi
 
+  # --- 1b. The beta terms (ADR-0343) ------------------------------------
+
+  # Asked before anything is downloaded or written, so a refusal changes
+  # nothing. Remembered in .env (FOZRIA_TERMS_ACCEPTED), so they're asked
+  # again only when the terms change. --yes doesn't accept them.
+  if [ "$INSTALL_UNINSTALL" != true ]; then
+    local terms_url="$FOZZIE_RELEASES_URL/TERMS.md"
+    TERMS_STATE="$(install_terms_state "$ENV_FILE" "$INSTALL_ACCEPT_TERMS" "${FOZRIA_ACCEPT_TERMS:-}")"
+    case "$TERMS_STATE" in
+      accepted) ;;
+      given)
+        echo "Accepted the Fozria beta terms ($terms_url) with --accept-terms / FOZRIA_ACCEPT_TERMS."
+        ;;
+      *)
+        if have_tty; then
+          install_terms_notice "$terms_url" >>"$TTY_OUT"
+          confirm "Do you accept the Fozria beta terms?" ||
+            die "You need to accept the Fozria beta terms to install it. Nothing changed."
+        else
+          die "Installing Fozria needs you to accept the Fozria beta terms, and there's no terminal to ask on." \
+            "Read them at $terms_url, then accept them with --accept-terms:" \
+            "  curl -fsSL $FOZZIE_RELEASES_URL/install.sh | bash -s -- --accept-terms" \
+            "  or set FOZRIA_ACCEPT_TERMS=1"
+        fi
+        ;;
+    esac
+  fi
+
   # --- 2. Docker, Compose and the tools this uses -----------------------
 
   if ! command -v docker >/dev/null 2>&1; then
@@ -2921,18 +3073,24 @@ main() {
 
   # --- 4. Registry access ----------------------------------------------
 
-  # The release's images are on ghcr.io and, when latest.env lists
-  # mirrors, also on registry.functionberry.com (ADR-0329). SOURCE is where
-  # this run downloads them from: the registry when it has them and this
-  # install has (or is a new install that can be given) a Fozria API
-  # token; otherwise ghcr.io, as before. An install with only a GitHub
-  # token is offered the switch to an app.functionberry.com account when
-  # there's a terminal to ask on (default no, ADR-0331's 2026-11-26
-  # amendment); without one, or with --yes, or if the owner says no, it
-  # stays on ghcr.io and says how to switch later. --code is that switch
-  # already made: its install code is swapped first, here (after the
-  # Docker and data checks, so little can fail once it's spent), and its
-  # credentials win over the environment's and .env's.
+  # The release's images are on ghcr.io, on registry.functionberry.com
+  # (ADR-0329) or on both, depending on latest.env's shape (see
+  # install_parse_latest_env): LATEST_*_MIRROR is the registry copy when
+  # there is one, and LATEST_ON_GHCR says whether every image is also on
+  # ghcr.io. SOURCE is where this run downloads them from: the registry
+  # when it has them and this install has (or is a new install that can be
+  # given) a Fozria API token; otherwise ghcr.io, as before -- but ghcr.io
+  # is only a choice when LATEST_ON_GHCR is true. A release only on the
+  # registry always goes to it, and an install with no Fozria token then
+  # pulls anonymously or is asked for one. An install with only a GitHub
+  # token, on a release that's on both, is offered the switch to an
+  # app.functionberry.com account when there's a terminal to ask on
+  # (default no, ADR-0331's 2026-11-26 amendment); without one, or with
+  # --yes, or if the owner says no, it stays on ghcr.io and says how to
+  # switch later. --code is that switch already made: its install code is
+  # swapped first, here (after the Docker and data checks, so little can
+  # fail once it's spent), and its credentials win over the environment's
+  # and .env's.
   NEW_GHCR_USERNAME=""
   NEW_GHCR_TOKEN=""
   NEW_FOZRIA_USERNAME=""
@@ -2955,9 +3113,17 @@ main() {
   fi
 
   if [ -n "$LATEST_CORE_API_MIRROR" ]; then
+    local no_fozria_creds=false
     if [ -z "$CODE_FOZRIA_TOKEN" ] &&
       [ -z "${FOZRIA_REGISTRY_USERNAME:-}" ] && [ -z "${FOZRIA_REGISTRY_TOKEN:-}" ] &&
-      { [ -z "$SAVED_FOZRIA_USERNAME" ] || [ -z "$SAVED_FOZRIA_TOKEN" ]; } &&
+      { [ -z "$SAVED_FOZRIA_USERNAME" ] || [ -z "$SAVED_FOZRIA_TOKEN" ]; }; then
+      no_fozria_creds=true
+    fi
+    if [ "$LATEST_ON_GHCR" != true ] && [ "$no_fozria_creds" = true ] &&
+      [ "$GHCR_CREDS_KNOWN" = true ]; then
+      echo "This release is only on $INSTALL_FOZRIA_REGISTRY (Fozria's downloads have moved off GitHub's ghcr.io), so this install needs an $INSTALL_FOZRIA_APP account."
+    fi
+    if [ "$LATEST_ON_GHCR" = true ] && [ "$no_fozria_creds" = true ] &&
       [ "$GHCR_CREDS_KNOWN" = true ]; then
       local switch=false
       if [ "$INSTALL_YES" != true ] && have_tty; then
@@ -2983,6 +3149,10 @@ main() {
   fi
 
   if [ "$SOURCE" = ghcr ]; then
+    # Only reachable for a release that's on ghcr.io; kept as a guard so a
+    # registry-only release can never touch ghcr.io.
+    [ "$LATEST_ON_GHCR" = true ] ||
+      die "This release is only on $INSTALL_FOZRIA_REGISTRY, which this install couldn't use -- tell Mark."
     if [ -n "${GHCR_USERNAME:-}" ] || [ -n "${GHCR_TOKEN:-}" ]; then
       [[ "${GHCR_USERNAME:-}" =~ $INSTALL_GHCR_USERNAME_REGEX ]] ||
         die "GHCR_USERNAME doesn't look like a GitHub username (letters, digits and - only)."
@@ -3187,7 +3357,7 @@ main() {
     "$INSTALL_BIND_ADDRESS" "$INSTALL_PUBLIC_HOST" "$INSTALL_LOCALHOST_ONLY" \
     "$INSTALL_DOMAIN" "$INSTALL_NO_DOMAIN" "$INSTALL_HSTS" \
     "$INSTALL_REGISTRY_DOMAIN" "$INSTALL_NO_REGISTRY" "$(openssl rand -hex 32)" \
-    "$NEW_FOZRIA_USERNAME" "$NEW_FOZRIA_TOKEN")" ||
+    "$NEW_FOZRIA_USERNAME" "$NEW_FOZRIA_TOKEN" "$INSTALL_TERMS_VERSION")" ||
     die "Couldn't write $ENV_FILE."
   # Hex for new installs (see install_url_safe_password); this catches one
   # made by 0.1.0's installer, whose password can never work. Its database
