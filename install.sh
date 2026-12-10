@@ -43,7 +43,8 @@
 # back to ghcr.io only if the registry can't be reached (an install that
 # only has a GitHub token so far is offered the switch to an
 # app.functionberry.com account when run on a terminal, and otherwise
-# stays on ghcr.io); when it isn't, from ghcr.io, logging
+# stays on ghcr.io); when it isn't -- only older releases, since new
+# ones are on registry.functionberry.com only -- from ghcr.io, logging
 # in if the images need it (walking you through creating a read:packages
 # token); pulls the
 # agent and orchestrator images when agents are on (carrying on without
@@ -1951,12 +1952,15 @@ install_docker_error_message() {
       ;;
     login-needed)
       echo "Logging in to ghcr.io (GitHub's container registry) is needed to download Fozria."
+      echo "New releases are only on $INSTALL_FOZRIA_REGISTRY: switch to your $INSTALL_FOZRIA_APP account (a Fozria API token) instead of a GitHub token."
       ;;
     bad-credentials)
       echo "GitHub didn't accept that username and token: one of them is wrong, or the token has expired or been revoked."
+      echo "New releases are only on $INSTALL_FOZRIA_REGISTRY: switch to your $INSTALL_FOZRIA_APP account (a Fozria API token) instead of a GitHub token."
       ;;
     no-access)
       echo "Your GitHub account hasn't been given access to the Fozria packages yet -- ask Mark to add ${username:-your GitHub username}, accept the invites, then run this again."
+      echo "New releases are only on $INSTALL_FOZRIA_REGISTRY: switch to your $INSTALL_FOZRIA_APP account (a Fozria API token) instead of a GitHub token."
       ;;
     missing-image)
       echo "This release's image is missing from the registry -- tell Mark."
@@ -3227,7 +3231,7 @@ main() {
           login_interactive
         fi
       else
-        echo "Note: no GitHub token saved -- one-click updates will need one. Re-run the installer to add it."
+        echo "Note: no GitHub token saved -- one-click updates of releases only on ghcr.io will need one. New releases are only on $INSTALL_FOZRIA_REGISTRY: to get them, switch this install to your $INSTALL_FOZRIA_APP account (a Fozria API token) by running the command from https://$INSTALL_FOZRIA_APP under '$INSTALL_FOZRIA_INSTALL_WHERE'."
       fi
     fi
   fi

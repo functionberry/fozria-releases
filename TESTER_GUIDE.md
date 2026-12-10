@@ -257,8 +257,10 @@ one):
 curl -fsSL https://releases.functionberry.com/install.sh | bash
 ```
 
-If your install still downloads from GitHub (`ghcr.io`), switch it to
-your app.functionberry.com account. On app.functionberry.com open **Your
+If your install still downloads from GitHub (`ghcr.io`), you must switch
+it to your app.functionberry.com account: new releases are only on
+`registry.functionberry.com`, so a GitHub token can't download them and
+the install won't update until it switches. On app.functionberry.com open **Your
 settings → Install Fozria on your machine**, press the button, copy the
 command, and paste it in a terminal (macOS, Linux, or Windows via WSL),
 adding `--name X` after the code if you used one. It switches without
@@ -506,13 +508,13 @@ ignored entirely: fields aren't mixed from both. If the file is invalid,
 Fozria doesn't fall back to the setting. It shows the file's error, and
 the fix is to correct the file.
 
-**What Run tests does.** Your agent merges the latest main into its
+**What Run tests does.** Fozria merges the latest main into the
 branch, runs exactly the declared setup, lint, build and command
-within the timeout,
-and passes or fails on the exit code. If the tests fail, the agent adds
-the fixes as new steps and runs them again. The result is recorded as
-reported by the agent: Fozria doesn't yet run your tests itself to check
-it. With no command declared, nothing runs, the step records "No test
+within the timeout, and passes or fails on the exit code. Fozria runs
+them itself, so the result is recorded as verified and the pull request
+can merge on it; Attempt merge checks the same merged result again. If
+the tests fail, your agent adds the fixes as new steps and they run
+again. With no command declared, nothing runs, the step records "No test
 command declared -- untested", and the pull request goes on to review.
 With an invalid file, Run tests fails and adds one step to fix the file.
 

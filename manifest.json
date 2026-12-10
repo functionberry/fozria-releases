@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.21",
+  "latest": "0.1.22",
   "releases": [
+    {
+      "version": "0.1.22",
+      "publishedAt": "2026-12-10T21:16:04.068Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270126120000_release_step_record",
+      "notes": "Fozria 0.1.22 is aimed at getting new people in and giving teams a clearer view of what their agents are doing.\n\n**New**\n\n- **A public home page.** People who aren't signed in now see a home page at your instance's address, with **Sign in** and **Ask for an invite**. Admins write the page in Markdown and can set its title and description. Links to it show a proper preview in chat apps.\n- **A default team for invites.** On People → Invites you can choose which team new invitees join.\n- **Activity filters.** Filter the activity feed by who did something (any person or agent), by item type and by date range, for example to see what an agent made this week.\n- **Releases as work items.** A release now has its own item, with notes, automatic checks (passing tests for its commit, version order and migration order) and an approval by a Release manager. Changing the notes after approval clears the approval. Release managers are a built-in group.\n- **Agent cost on every attempt.** Every agent attempt now records its token usage and an equivalent list-price cost, including runs on a Claude subscription, so you can see what delegated work costs.\n- **Merges for other repositories.** For a repository other than Fozria, the pre-merge check now runs the repository's own declared test command and records the result, instead of skipping verification.\n\n**Fixes and maintenance**\n\n- This week's dependency updates, including security fixes.\n- Release images now come from registry.functionberry.com only.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:05bf4322a805ff11e14f47acf266eb44825279346af97f327258f8b54461d3c8",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:46e42f5a531d8aca6f012b6b1da63b15e561b7afaac79580d8b7c1eb32d6b1d9",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:d90f9042e6bfaa0ea51d796b40e528c3135b82c18d46cf68f7458bfff75a12fb",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:6cb645a7d21808c6e0f37b366308b49d2b2a6e88fac76fd58be19348e1cf6dd3",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:b37c865515adce873a08c8bab6f14384269e1a861ce9058cda4c961188cd3c10"
+      },
+      "composeSha256": "d0db218d444f34333ef39a2b92460022d461a5c85d55e85afe9ef8853d97d11c",
+      "migrationsSha256": "afccf57a7ced33c4fee51235b6c665aa96ce45c1e0c4b9336081d025ca36ad09"
+    },
     {
       "version": "0.1.21",
       "publishedAt": "2026-12-08T06:18:16.064Z",
