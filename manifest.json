@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.22",
+  "latest": "0.1.23",
   "releases": [
+    {
+      "version": "0.1.23",
+      "publishedAt": "2026-12-15T08:10:09.828Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270216120000_tool_connection_tools",
+      "notes": "Fozria 0.1.23 lets agents use outside tools, makes it easier to find and keep track of work, and gets installs ready for people beyond the first testers.\n\n**Before you update:** this release changes the updater, and the updater never updates itself. After clicking **Update**, re-run the installer once (the same `install.sh` command you installed with) so the new updater is in place.\n\n**New**\n\n- **Tool connections (early).** Admins can connect agents to outside MCP servers, such as Atlassian, GitLab or Slack, under **Agents → Tool connections**, and attach a connection to an agent, a team or an AI profile. Each connection's **Tools** dialog lists its tools, so you choose which ones agents may call and mark each as read or write. Every outside tool call an agent makes is recorded on its attempt, never with the credential. This is an early version: only admins can set connections up, and **write calls don't yet ask for approval first**, so give each connection a token with the narrowest access that does the job.\n- **Pins.** Pin any item from its ⋯ menu. Pinned items appear in a **Pinned** section of the sidebar, where you can label, group and reorder them.\n- **Better search.** Search now looks inside item descriptions as well as names, ranks results by relevance and shows the matching text with your words highlighted.\n- **Pause agents.** Pause or resume every agent at once from the Agents page, or one agent from its ⋯ menu. Fozria shows who paused them and when.\n- **Agents can ask questions.** A coding step that needs an answer asks it and waits, keeping its work, then carries on once you've answered.\n- **Cost per merged change.** Pipeline health shows the equivalent cost of each merged pull request, split by capability level and model.\n- **Repositories.** New repositories start with main unprotected; turn on **Protect main** from the repository's ⋯ menu or when creating it. A task now runs against the repository it sits under, and you can remove a repository's git mirror from its Mirror tab.\n- **A tidier sidebar.** Navigation is grouped by category, AI settings sit under Agents, and Admin has its own sidebar.\n\n**Installs and security**\n\n- The installer swaps your API token for a download-only token and never saves the API token. Download tokens now expire and renew themselves.\n- Waitlist requests are only seen and decided by the item's owner and admins, and the owner gets an email when a new request arrives.\n- People with download access can comment where commenting is opened to them.\n- The beta terms now ship as the licence (LICENSE.md).\n\n**Fixes and maintenance**\n\n- Faster work queues and tree walks on large installs.\n- Fewer failed merges and retries in the agent pipeline.\n- Upgrades to TypeScript 7, ESLint 10, Apollo Client 4, Storybook 11 and jsdom 31, plus this month's dependency updates.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:9e7bd96c257b2294f4a2466cd3242140921ec299464b0f79a28ef0389c49353e",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:479772727f40b583932d552a1a339307684ec6ac8fd14c6d48c511916a1af180",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:120b499908016a1227be30a317ab6423636fc134f506853d3f7875948e82506a",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:ef6e9c788b57f7f1620c05be6918764e490258cd041614ed00df7efea13b558d",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:f2449cf9e40eab6728b71e2238ad56e6ebd109ce7433b9f7cde6773460ff9aa0"
+      },
+      "composeSha256": "0c6dca3047015980aafa67a9a26ab19be611fef3dafa4f4f4423fe6964ea04ce",
+      "migrationsSha256": "36d37bc539b32e946ccb63be60484692ad81ca4ab9b2546c2f20b3a74bb8e0a7"
+    },
     {
       "version": "0.1.22",
       "publishedAt": "2026-12-10T21:16:04.068Z",

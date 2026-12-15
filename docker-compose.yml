@@ -45,6 +45,16 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run install.sh -- it sets POSTGRES_PASSWORD in .env}
     # No host port: only core-api and backup talk to it, over the
     # Compose network.
+    # ADR-0365: pg_stat_statements for scripts/pg-top-queries.sh. Takes
+    # effect only once postgres is recreated (`up -d`).
+    command:
+      [
+        "postgres",
+        "-c",
+        "shared_preload_libraries=pg_stat_statements",
+        "-c",
+        "pg_stat_statements.track=top",
+      ]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U fozzie -d fozzie"]
       interval: 2s
@@ -309,8 +319,9 @@ services:
       GHCR_USERNAME: ${GHCR_USERNAME:-}
       GHCR_TOKEN: ${GHCR_TOKEN:-}
       # And to pull from registry.functionberry.com (ADR-0329): the
-      # tester's Fozria email and API token, which the installer saves in
-      # .env.
+      # tester's Fozria email and a download-only token, which the
+      # installer saves in .env (it swaps an API token for one first, and
+      # never saves the API token, ADR-0339).
       FOZRIA_REGISTRY_USERNAME: ${FOZRIA_REGISTRY_USERNAME:-}
       FOZRIA_REGISTRY_TOKEN: ${FOZRIA_REGISTRY_TOKEN:-}
       CORE_API_URL: http://core-api:4000

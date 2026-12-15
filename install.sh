@@ -37,9 +37,11 @@
 # than generate a new password over it); reads the latest
 # release's image refs from latest.env; downloads the images (ADR-0329):
 # when the release is also on registry.functionberry.com, from there,
-# logged in with your app.functionberry.com account's email and an API
-# token (--code swaps a one-time install code for them first; otherwise
-# they're asked for if they aren't in the environment or .env), falling
+# logged in with your app.functionberry.com account's email and a
+# download-only token (--code swaps a one-time install code for them
+# first; otherwise an API token is asked for if there isn't one in the
+# environment or .env, and swapped once for a download-only token before
+# docker ever sees it -- only that is saved, never the API token), falling
 # back to ghcr.io only if the registry can't be reached (an install that
 # only has a GitHub token so far is offered the switch to an
 # app.functionberry.com account when run on a terminal, and otherwise
@@ -196,15 +198,24 @@ INSTALL_GHCR_TOKEN_REGEX="^[${INSTALL_UPPER}${INSTALL_LOWER}${INSTALL_DIGITS}_]+
 INSTALL_FOZRIA_REGISTRY=registry.functionberry.com
 INSTALL_FOZRIA_APP=app.functionberry.com
 INSTALL_FOZRIA_TOKENS_WHERE="Your settings → API tokens"
+# A stable, lowercase fragment of the Fozria registry's own 401 message
+# (UNAUTHORIZED_MESSAGE in core/src/registry/router.ts), which docker
+# prints on its own, with no "unauthorized" or "401" in it.
+# install_registry_error_category treats it as an auth failure. Keep the
+# two in step: scripts/test.sh checks router.ts still contains it.
+INSTALL_FOZRIA_SIGNIN_FRAGMENT="sign in with your fozria account"
 # Where the app shows the one-click install command, with its one-time
 # install code (--code).
 INSTALL_FOZRIA_INSTALL_WHERE="Your settings → Install Fozria on your machine"
 
-# What a Fozria account's email and an API token can look like -- checked
-# before either is used, so neither can inject anything into .env. The
-# email: letters, digits and . _ + - before a single @, then a dotted host
-# of letters, digits and - labels. Anything it accepts also passes
-# INSTALL_ENV_VALUE_REGEX. The token: 64 lowercase hex (authCredential.ts).
+# What a Fozria account's email and token can look like -- checked before
+# either is used, so neither can inject anything into .env or a JSON
+# request body. The email: letters, digits and . _ + - before a single @,
+# then a dotted host of letters, digits and - labels. Anything it accepts
+# also passes INSTALL_ENV_VALUE_REGEX. The token: 64 lowercase hex
+# (authCredential.ts), an API token or a download-only one alike. Only a
+# download-only token is ever saved in .env: an API token is swapped for
+# one first (install_download_token_url), and never stored.
 INSTALL_FOZRIA_USERNAME_REGEX="^[${INSTALL_UPPER}${INSTALL_LOWER}${INSTALL_DIGITS}._+-]+@[${INSTALL_UPPER}${INSTALL_LOWER}${INSTALL_DIGITS}-]+(\\.[${INSTALL_UPPER}${INSTALL_LOWER}${INSTALL_DIGITS}-]+)+\$"
 INSTALL_FOZRIA_TOKEN_REGEX='^[0123456789abcdef]{64}$'
 
@@ -1981,7 +1992,9 @@ install_docker_error_message() {
 # bad-credentials, login-needed, no-access, missing-image, network,
 # unknown. Unlike ghcr.io there's no token scope to get wrong: a valid
 # token whose owner isn't in Release testers logs in fine and then gets
-# denied (or insufficient_scope) on the pull.
+# denied (or insufficient_scope) on the pull. The registry's own 401
+# message reaches docker's output on its own, without "unauthorized" or
+# "401", so INSTALL_FOZRIA_SIGNIN_FRAGMENT counts as an auth failure too.
 install_registry_error_category() {
   local context="$1" out
   # Digests go first: their hex can contain "401", "403" or "429".
@@ -1998,7 +2011,7 @@ install_registry_error_category() {
   esac
   if [ "$context" = login ]; then
     case "$out" in
-      *"unauthorized"* | *"401"* | *"authentication required"* | *"incorrect username or password"*)
+      *"unauthorized"* | *"401"* | *"authentication required"* | *"incorrect username or password"* | *"$INSTALL_FOZRIA_SIGNIN_FRAGMENT"*)
         echo bad-credentials
         return 0
         ;;
@@ -2008,7 +2021,7 @@ install_registry_error_category() {
     # message says "repository does not exist or may require 'docker
     # login'".
     case "$out" in
-      *"unauthorized"* | *"denied"* | *"401"* | *"403"* | *"forbidden"* | *"insufficient_scope"* | *"authentication required"* | *"no basic auth credentials"*)
+      *"unauthorized"* | *"denied"* | *"401"* | *"403"* | *"forbidden"* | *"insufficient_scope"* | *"authentication required"* | *"no basic auth credentials"* | *"$INSTALL_FOZRIA_SIGNIN_FRAGMENT"*)
         if [ "$context" = pull ]; then
           echo login-needed
         else
@@ -2068,10 +2081,11 @@ install_registry_error_message() {
 # --- One-time install codes (--code) --------------------------------
 # The app's "Install Fozria on your machine" button gives a command with a
 # one-time code; install.sh swaps it, once, for the account's email and a
-# download-only API token at POST https://app.functionberry.com/registry/
+# download-only token at POST https://app.functionberry.com/registry/
 # install-code, then uses them exactly as if they'd been given as
-# FOZRIA_REGISTRY_USERNAME / FOZRIA_REGISTRY_TOKEN. These are the pure
-# parts; install.sh does the request itself.
+# FOZRIA_REGISTRY_USERNAME / FOZRIA_REGISTRY_TOKEN (minus the API-token
+# swap below, which a download-only token doesn't need). These are the
+# pure parts; install.sh does the request itself.
 
 # True (0) iff CODE has an install code's shape (INSTALL_CODE_REGEX).
 #   install_valid_install_code CODE
@@ -2079,7 +2093,7 @@ install_valid_install_code() {
   [[ "$1" =~ $INSTALL_CODE_REGEX ]]
 }
 
-# The app's endpoint that swaps an install code for an API token.
+# The app's endpoint that swaps an install code for a download-only token.
 install_code_url() {
   printf 'https://%s/registry/install-code\n' "$INSTALL_FOZRIA_APP"
 }
@@ -2112,21 +2126,35 @@ install_code_response_field() {
     sed 's/^[^:]*:[[:space:]]*"//; s/"$//'
 }
 
-# Parses a 200 response from install_code_url into CODE_FOZRIA_USERNAME
-# and CODE_FOZRIA_TOKEN. Returns 1 (leaving both "") unless the email
-# passes INSTALL_FOZRIA_USERNAME_REGEX and the token
+# Parses a {"username":..., "token":...} success BODY (from
+# install_code_url or install_download_token_url) into
+# PARSED_FOZRIA_USERNAME and PARSED_FOZRIA_TOKEN. Returns 1 (leaving both
+# "") unless the email passes INSTALL_FOZRIA_USERNAME_REGEX and the token
 # INSTALL_FOZRIA_TOKEN_REGEX, so nothing else can reach .env.
-#   install_code_parse_success BODY
-install_code_parse_success() {
+#   install_parse_fozria_credentials BODY
+install_parse_fozria_credentials() {
   local user token
-  CODE_FOZRIA_USERNAME=""
-  CODE_FOZRIA_TOKEN=""
+  PARSED_FOZRIA_USERNAME=""
+  PARSED_FOZRIA_TOKEN=""
   user="$(install_code_response_field "$1" username)"
   token="$(install_code_response_field "$1" token)"
   [[ "$user" =~ $INSTALL_FOZRIA_USERNAME_REGEX ]] || return 1
   [[ "$token" =~ $INSTALL_FOZRIA_TOKEN_REGEX ]] || return 1
-  CODE_FOZRIA_USERNAME="$user"
-  CODE_FOZRIA_TOKEN="$token"
+  PARSED_FOZRIA_USERNAME="$user"
+  PARSED_FOZRIA_TOKEN="$token"
+  return 0
+}
+
+# Parses a 200 response from install_code_url into CODE_FOZRIA_USERNAME
+# and CODE_FOZRIA_TOKEN, as install_parse_fozria_credentials does (both
+# "" and 1 on anything it refuses).
+#   install_code_parse_success BODY
+install_code_parse_success() {
+  CODE_FOZRIA_USERNAME=""
+  CODE_FOZRIA_TOKEN=""
+  install_parse_fozria_credentials "$1" || return 1
+  CODE_FOZRIA_USERNAME="$PARSED_FOZRIA_USERNAME"
+  CODE_FOZRIA_TOKEN="$PARSED_FOZRIA_TOKEN"
   return 0
 }
 
@@ -2179,6 +2207,115 @@ install_code_error_message() {
       echo "  curl -fsSL ${FOZZIE_RELEASES_URL:-https://releases.functionberry.com}/install.sh | FOZRIA_REGISTRY_USERNAME=you@example.com FOZRIA_REGISTRY_TOKEN=<64-hex token> bash"
       ;;
   esac
+}
+
+# --- Swapping an API token for a download-only token ---------------
+# An API token is a full credential for the person's app.functionberry.com
+# account, so the installer never saves one (ADR-0339's amendments): it
+# swaps one it's given, typed, from FOZRIA_REGISTRY_TOKEN or saved in .env
+# by an older installer, at POST https://app.functionberry.com/registry/
+# download-token, before `docker login`, then logs in with and saves only
+# the download-only token it gets back. A token that's already
+# download-only answers 409 DOWNLOAD_TOKEN and is kept as it is. These are
+# the pure parts; install.sh does the request itself.
+
+# The app's endpoint that swaps an API token for a download-only token.
+install_download_token_url() {
+  printf 'https://%s/registry/download-token\n' "$INSTALL_FOZRIA_APP"
+}
+
+# The request body for install_download_token_url. USER has passed
+# INSTALL_FOZRIA_USERNAME_REGEX, TOKEN INSTALL_FOZRIA_TOKEN_REGEX and
+# MACHINE came from install_machine_name, so none needs escaping.
+#   install_download_token_request_body USER TOKEN MACHINE
+install_download_token_request_body() {
+  printf '{"username":"%s","token":"%s","machine":"%s"}\n' "$1" "$2" "$3"
+}
+
+# Parses a 200 response from install_download_token_url into
+# SWAPPED_FOZRIA_USERNAME and SWAPPED_FOZRIA_TOKEN, as
+# install_parse_fozria_credentials does (both "" and 1 on anything it
+# refuses). Not CODE_FOZRIA_*: those mean "from --code".
+#   install_download_token_parse_success BODY
+install_download_token_parse_success() {
+  SWAPPED_FOZRIA_USERNAME=""
+  SWAPPED_FOZRIA_TOKEN=""
+  install_parse_fozria_credentials "$1" || return 1
+  SWAPPED_FOZRIA_USERNAME="$PARSED_FOZRIA_USERNAME"
+  SWAPPED_FOZRIA_TOKEN="$PARSED_FOZRIA_TOKEN"
+  return 0
+}
+
+# What to tell the owner when swapping an API token didn't work, from the
+# HTTP status (000 when curl couldn't connect) and the response's error
+# code (install_code_error_code, "" for none). Never mentions docker: the
+# registry hasn't been tried yet. The 401 wording matches
+# install_registry_error_message's bad-credentials one (and TESTER_GUIDE.md).
+#   install_download_token_error_message HTTP_STATUS ERROR_CODE
+install_download_token_error_message() {
+  local status="${1:-}" code="${2:-}" kind=other
+  case "$code" in
+    UNAUTHORIZED) kind=bad-credentials ;;
+    TOOMANYREQUESTS) kind=rate-limited ;;
+    "")
+      case "$status" in
+        401) kind=bad-credentials ;;
+        429) kind=rate-limited ;;
+      esac
+      ;;
+  esac
+  case "$kind" in
+    bad-credentials)
+      echo "$INSTALL_FOZRIA_APP didn't accept that email and API token: the token has expired, been revoked, or isn't an API token (your account password won't work). Make a new one on $INSTALL_FOZRIA_APP under $INSTALL_FOZRIA_TOKENS_WHERE, or use an install code from $INSTALL_FOZRIA_INSTALL_WHERE."
+      ;;
+    rate-limited)
+      echo "$INSTALL_FOZRIA_APP has had too many token swaps from here. Wait a few minutes, then run this again."
+      ;;
+    *)
+      echo "Couldn't reach https://$INSTALL_FOZRIA_APP to swap the API token for a download-only token (check your internet connection, then run this again)."
+      echo "Or use an install code instead: on https://$INSTALL_FOZRIA_APP open $INSTALL_FOZRIA_INSTALL_WHERE and run the command it gives you."
+      ;;
+  esac
+}
+
+# --- Renewing a download-only token --------------------------------
+# A download-only token expires 90 days after it's made (ADR-0372). When
+# the installer's token check says the token it's about to use is
+# download-only (409 DOWNLOAD_TOKEN), it asks POST https://app.
+# functionberry.com/registry/download-token/renew, with HTTP Basic auth
+# like the registry's /token, for a fresh one; the app only makes one
+# within 30 days of expiry ({"renewed":true,...}) and otherwise answers
+# {"renewed":false,...}. Renewal is best-effort: a failure never stops the
+# install. These are the pure parts; install.sh does the request itself.
+
+# Matches the date part of an ISO expiresAt, YYYY-MM-DD.
+INSTALL_RENEW_DATE_REGEX="^[${INSTALL_DIGITS}]{4}-[${INSTALL_DIGITS}]{2}-[${INSTALL_DIGITS}]{2}"
+
+# The app's endpoint that renews a download-only token.
+install_renew_url() {
+  printf 'https://%s/registry/download-token/renew\n' "$INSTALL_FOZRIA_APP"
+}
+
+# Parses a 200 response from install_renew_url into RENEW_FOZRIA_USERNAME,
+# RENEW_FOZRIA_TOKEN and RENEW_FOZRIA_EXPIRES_AT (YYYY-MM-DD, or "" when
+# expiresAt isn't a date). Returns 1, leaving all three "", unless the
+# body says "renewed": true (the boolean, not a string) and its email and
+# token pass install_parse_fozria_credentials.
+#   install_renew_parse BODY
+install_renew_parse() {
+  local expires
+  RENEW_FOZRIA_USERNAME=""
+  RENEW_FOZRIA_TOKEN=""
+  RENEW_FOZRIA_EXPIRES_AT=""
+  printf '%s' "$1" | tr -d '\r\n' | grep -q '"renewed"[[:space:]]*:[[:space:]]*true' || return 1
+  install_parse_fozria_credentials "$1" || return 1
+  expires="$(install_code_response_field "$1" expiresAt)"
+  if [[ "$expires" =~ $INSTALL_RENEW_DATE_REGEX ]]; then
+    RENEW_FOZRIA_EXPIRES_AT="${BASH_REMATCH[0]}"
+  fi
+  RENEW_FOZRIA_USERNAME="$PARSED_FOZRIA_USERNAME"
+  RENEW_FOZRIA_TOKEN="$PARSED_FOZRIA_TOKEN"
+  return 0
 }
 
 # Switches every LATEST_<SERVICE>_IMAGE that has a mirror to that mirror
@@ -2349,7 +2486,7 @@ no_tty_for_login() {
 no_tty_for_fozria_login() {
   die "Logging in to $INSTALL_FOZRIA_REGISTRY needs your $INSTALL_FOZRIA_APP account's email and an API token, and there's no terminal to ask on." \
     "The easiest way: on https://$INSTALL_FOZRIA_APP open $INSTALL_FOZRIA_INSTALL_WHERE and run the command it gives you." \
-    "Or make an API token on $INSTALL_FOZRIA_APP under $INSTALL_FOZRIA_TOKENS_WHERE, then set FOZRIA_REGISTRY_USERNAME and FOZRIA_REGISTRY_TOKEN:" \
+    "Or make an API token on $INSTALL_FOZRIA_APP under $INSTALL_FOZRIA_TOKENS_WHERE, then set FOZRIA_REGISTRY_USERNAME and FOZRIA_REGISTRY_TOKEN (it's swapped for a download-only token, and never stored):" \
     "  curl -fsSL $FOZZIE_RELEASES_URL/install.sh | FOZRIA_REGISTRY_USERNAME=you@example.com FOZRIA_REGISTRY_TOKEN=<64-hex token> bash"
 }
 
@@ -2406,9 +2543,11 @@ login_interactive() {
   die "Giving up after three tries. Check the username and token, then run this again."
 }
 
-# Walks through getting a Fozria API token and logging in to the Fozria
-# registry with it (ADR-0329), up to three tries. Sets
-# NEW_FOZRIA_USERNAME / NEW_FOZRIA_TOKEN.
+# Walks through getting a Fozria API token, swapping it for a
+# download-only token (swap_api_token) and logging in to the Fozria
+# registry with that (ADR-0329), up to three tries. Sets
+# NEW_FOZRIA_USERNAME / NEW_FOZRIA_TOKEN to the download-only token: the
+# API token never reaches docker or .env.
 EXPLAINED_FOZRIA=false
 login_fozria_interactive() {
   local user token tries=0
@@ -2423,8 +2562,9 @@ login_fozria_interactive() {
     echo "instead of this one (press Ctrl-C to stop here). Or, to type them in:"
     echo "  1. Accept your invite on https://$INSTALL_FOZRIA_APP and create your account."
     echo "  2. Make an API token there, under $INSTALL_FOZRIA_TOKENS_WHERE."
-    echo "The token is kept in this instance's .env so in-app updates can pull new"
-    echo "images later."
+    echo "The API token is swapped once for a download-only token, which is all this"
+    echo "instance's .env keeps (so in-app updates can pull new images later); the API"
+    echo "token itself is never stored."
     echo
   fi
   while [ "$tries" -lt 3 ]; do
@@ -2439,6 +2579,20 @@ login_fozria_interactive() {
       echo "That doesn't look like a Fozria API token: it should be 64 characters, 0-9 and a-f."
       continue
     fi
+    swap_api_token "$user" "$token"
+    case "$SWAP_RESULT" in
+      swapped)
+        user="$SWAPPED_FOZRIA_USERNAME"
+        token="$SWAPPED_FOZRIA_TOKEN"
+        echo "Swapped your API token for a download-only token; only that is saved in .env, never the API token."
+        ;;
+      download) ;;
+      bad-credentials)
+        install_download_token_error_message "$SWAP_STATUS" "$SWAP_CODE"
+        continue
+        ;;
+      *) die "$(install_download_token_error_message "$SWAP_STATUS" "$SWAP_CODE")" ;;
+    esac
     if docker_login "$INSTALL_FOZRIA_REGISTRY" "$user" "$token"; then
       NEW_FOZRIA_USERNAME="$user"
       NEW_FOZRIA_TOKEN="$token"
@@ -2454,10 +2608,11 @@ login_fozria_interactive() {
 }
 
 # swap_install_code: swaps --code's one-time install code, once, for the
-# app.functionberry.com account's email and a download-only API token
-# (POST install_code_url). Sets CODE_FOZRIA_USERNAME / CODE_FOZRIA_TOKEN,
-# which registry_access then uses exactly like FOZRIA_REGISTRY_USERNAME /
-# FOZRIA_REGISTRY_TOKEN given in the environment, and NEW_FOZRIA_USERNAME /
+# app.functionberry.com account's email and a download-only token (POST
+# install_code_url). Sets CODE_FOZRIA_USERNAME / CODE_FOZRIA_TOKEN,
+# which registry_access then uses like FOZRIA_REGISTRY_USERNAME /
+# FOZRIA_REGISTRY_TOKEN given in the environment (without swap_api_token:
+# it's download-only already), and NEW_FOZRIA_USERNAME /
 # NEW_FOZRIA_TOKEN straight away, so .env keeps the token even if this
 # release turns out to be only on ghcr.io: the code is spent either way.
 # The code goes to curl on stdin, never in its arguments or the URL, and is
@@ -2475,7 +2630,7 @@ swap_install_code() {
   if [ "$status" = 200 ] && install_code_parse_success "$body"; then
     NEW_FOZRIA_USERNAME="$CODE_FOZRIA_USERNAME"
     NEW_FOZRIA_TOKEN="$CODE_FOZRIA_TOKEN"
-    echo "Got an API token for $CODE_FOZRIA_USERNAME."
+    echo "Got a download-only token for $CODE_FOZRIA_USERNAME."
     return 0
   fi
   CODE_FOZRIA_USERNAME=""
@@ -2483,42 +2638,122 @@ swap_install_code() {
   die "$(install_code_error_message "$status" "$(install_code_error_code "$body")")"
 }
 
+# swap_api_token USER TOKEN: swaps an API token, once, for a download-only
+# token at POST install_download_token_url, before anything gives TOKEN to
+# docker. USER and TOKEN must have passed INSTALL_FOZRIA_USERNAME_REGEX and
+# INSTALL_FOZRIA_TOKEN_REGEX. Sets SWAP_RESULT to one of: swapped (200:
+# SWAPPED_FOZRIA_USERNAME / SWAPPED_FOZRIA_TOKEN are the new token and its
+# owner's sign-in email), download (409 DOWNLOAD_TOKEN: TOKEN is
+# download-only already, keep it), bad-credentials (401), rate-limited
+# (429) or failed (anything else, including status 000 when curl couldn't
+# connect); and SWAP_STATUS / SWAP_CODE to the HTTP status and error code,
+# for install_download_token_error_message. The token goes to curl on
+# stdin, never in its arguments or the URL, and is never logged. Never
+# dies: each caller decides. Called as a plain statement, so set -e still
+# applies inside it.
+swap_api_token() {
+  local tmp="$WORK/download-token.json" machine body
+  SWAPPED_FOZRIA_USERNAME=""
+  SWAPPED_FOZRIA_TOKEN=""
+  SWAP_CODE=""
+  machine="$(install_machine_name "$(hostname 2>/dev/null || uname -n 2>/dev/null || true)")"
+  rm -f "$tmp"
+  SWAP_STATUS="$(install_download_token_request_body "$1" "$2" "$machine" |
+    curl -sS --max-time 30 -X POST -H 'Content-Type: application/json' \
+      --data-binary @- -o "$tmp" -w '%{http_code}' "$(install_download_token_url)" 2>/dev/null)" || SWAP_STATUS=000
+  body="$(cat "$tmp" 2>/dev/null || true)"
+  rm -f "$tmp"
+  if [ "$SWAP_STATUS" = 200 ] && install_download_token_parse_success "$body"; then
+    SWAP_RESULT=swapped
+    return 0
+  fi
+  SWAP_CODE="$(install_code_error_code "$body")"
+  case "$SWAP_STATUS:$SWAP_CODE" in
+    409:DOWNLOAD_TOKEN) SWAP_RESULT=download ;;
+    401:*) SWAP_RESULT=bad-credentials ;;
+    429:*) SWAP_RESULT=rate-limited ;;
+    *) SWAP_RESULT=failed ;;
+  esac
+  return 0
+}
+
+# renew_fozria_token USER TOKEN: asks POST install_renew_url for a fresh
+# download-only token in place of TOKEN, which swap_api_token has just
+# confirmed is download-only (ADR-0372). Returns 0 with
+# RENEW_FOZRIA_USERNAME / RENEW_FOZRIA_TOKEN / RENEW_FOZRIA_EXPIRES_AT set
+# (install_renew_parse) when the app made one, and 1 otherwise: silently
+# when it isn't due yet ({"renewed":false}), with one line of warning on
+# anything else. Never dies, and never prints the response: renewal is
+# best-effort. USER and TOKEN go to curl as a Basic auth header on stdin,
+# never in its arguments or the URL, and are never logged. Called inside
+# an `if`, so set -e can't abort on it.
+renew_fozria_token() {
+  local tmp="$WORK/renew-token.json" status body
+  rm -f "$tmp"
+  status="$(printf 'Authorization: Basic %s\n' "$(printf '%s:%s' "$1" "$2" | base64 | tr -d '\n')" |
+    curl -sS --max-time 30 -X POST -H @- -o "$tmp" -w '%{http_code}' "$(install_renew_url)" 2>/dev/null)" || status=000
+  body="$(cat "$tmp" 2>/dev/null || true)"
+  rm -f "$tmp"
+  if [ "$status" = 200 ] && install_renew_parse "$body"; then
+    return 0
+  fi
+  if [ "$status" = 200 ] &&
+    printf '%s' "$body" | tr -d '\r\n' | grep -q '"renewed"[[:space:]]*:[[:space:]]*false'; then
+    return 1
+  fi
+  echo "Couldn't renew your download token this time; carrying on with it as it is."
+  return 1
+}
+
 # registry_fall_back CONTEXT OUTPUT EMAIL: after a network or
-# missing-image failure on the Fozria registry, returns 0 (so the caller
-# carries on with ghcr.io) when ghcr.io can work -- the release is on
-# ghcr.io at all (LATEST_ON_GHCR), and there are GitHub credentials in
-# the environment or .env, or a plain pull of the ghcr.io core-api image
-# works without them. Otherwise dies with the registry's message: a
-# release that's only on the registry never touches ghcr.io.
+# missing-image failure on the Fozria registry, falls back to ghcr.io (see
+# registry_try_ghcr) or dies with the registry's message.
 registry_fall_back() {
   local context="$1" output="$2" email="$3" reason
-  if [ "$LATEST_ON_GHCR" != true ]; then
-    die "$(install_registry_error_message "$context" "$output" "$email")"
-  fi
   case "$(install_registry_error_category "$context" "$output")" in
     network) reason="it couldn't be reached" ;;
     *) reason="this release's image isn't there" ;;
   esac
+  registry_try_ghcr "$reason" "$(install_registry_error_message "$context" "$output" "$email")"
+}
+
+# registry_try_ghcr REASON MESSAGE: returns 0 (so the caller carries on
+# with ghcr.io, saying why, REASON) when ghcr.io can work -- the release
+# is on ghcr.io at all (LATEST_ON_GHCR), and there are GitHub credentials
+# in the environment or .env, or a plain pull of the ghcr.io core-api
+# image works without them. Otherwise dies with MESSAGE: a release that's
+# only on the registry never touches ghcr.io.
+registry_try_ghcr() {
+  local reason="$1" message="$2"
+  [ "$LATEST_ON_GHCR" = true ] || die "$message"
   if [ "$GHCR_CREDS_KNOWN" = true ] ||
     docker pull "$LATEST_CORE_API_IMAGE" </dev/null >/dev/null 2>&1; then
     echo "Couldn't download from $INSTALL_FOZRIA_REGISTRY ($reason); trying ghcr.io instead."
     return 0
   fi
-  die "$(install_registry_error_message "$context" "$output" "$email")"
+  die "$message"
 }
 
-# registry_access: logs in to the Fozria registry with the email and API
-# token from --code (swap_install_code), the environment or .env -- in
-# that order (or, when there are none and
-# a plain pull isn't enough, asks for them), then pulls the core-api
-# mirror. When that worked, sets SOURCE=registry and switches every
-# LATEST_*_IMAGE to its mirror; when it should fall back to ghcr.io (see
+# registry_access: logs in to the Fozria registry with the email and token
+# from --code (swap_install_code), the environment or .env -- in that
+# order (or, when there are none and a plain pull isn't enough, asks for
+# them), then pulls the core-api mirror. A token from the environment or
+# .env is first swapped for a download-only token (swap_api_token) when
+# it's an API token, so docker and .env only ever get the download-only
+# one; --code's is download-only already. A saved token that can't be
+# swapped this time (the app unreachable or rate-limited) is used as it
+# is, with a warning, so a hiccup at the app doesn't break an update.
+# A token the swap confirmed is download-only is renewed after docker has
+# accepted it (renew_fozria_token), when it's near expiry; the new one is
+# logged in with and saved in .env. When the pull worked, sets
+# SOURCE=registry and switches every LATEST_*_IMAGE to its mirror; when it should fall back to ghcr.io (see
 # registry_fall_back), leaves both alone; dies on anything else. Called
 # as a plain statement, never in a condition, so set -e still applies.
 registry_access() {
-  local user="" token="" from="" context=pull category
+  local user="" token="" from="" context=pull category swap=true logged_in=false renew=false
   if [ -n "$CODE_FOZRIA_TOKEN" ]; then
     from=given
+    swap=false
     user="$CODE_FOZRIA_USERNAME"
     token="$CODE_FOZRIA_TOKEN"
   elif [ -n "${FOZRIA_REGISTRY_USERNAME:-}" ] || [ -n "${FOZRIA_REGISTRY_TOKEN:-}" ]; then
@@ -2533,14 +2768,88 @@ registry_access() {
     from=saved
     user="$SAVED_FOZRIA_USERNAME"
     token="$SAVED_FOZRIA_TOKEN"
+    # Saved values aren't checked anywhere else: only well-shaped ones
+    # go into the swap's JSON body. Anything else is left to docker login,
+    # as before.
+    if ! [[ "$user" =~ $INSTALL_FOZRIA_USERNAME_REGEX ]] ||
+      ! [[ "$token" =~ $INSTALL_FOZRIA_TOKEN_REGEX ]]; then
+      swap=false
+    fi
   fi
 
-  if [ -n "$from" ]; then
+  if [ -n "$from" ] && [ "$swap" = true ]; then
+    swap_api_token "$user" "$token"
+    case "$SWAP_RESULT:$from" in
+      swapped:*)
+        user="$SWAPPED_FOZRIA_USERNAME"
+        token="$SWAPPED_FOZRIA_TOKEN"
+        # Straight away, so .env gets it even if this run falls back to
+        # ghcr.io, replacing a saved API token.
+        NEW_FOZRIA_USERNAME="$user"
+        NEW_FOZRIA_TOKEN="$token"
+        if [ "$from" = given ]; then
+          echo "Swapped your API token for a download-only token; only that is saved in .env, never the API token."
+        else
+          echo "Swapped the Fozria API token saved in $ENV_FILE for a download-only token, which replaces it there."
+          echo "If nothing else uses that API token, you can revoke it on $INSTALL_FOZRIA_APP under $INSTALL_FOZRIA_TOKENS_WHERE."
+        fi
+        ;;
+      download:*)
+        # Download-only already, so it expires (ADR-0372): renew it once
+        # docker has accepted it, below.
+        renew=true
+        ;;
+      bad-credentials:given | rate-limited:given)
+        die "$(install_download_token_error_message "$SWAP_STATUS" "$SWAP_CODE")"
+        ;;
+      failed:given)
+        [ "$SWAP_STATUS" = 000 ] ||
+          die "$(install_download_token_error_message "$SWAP_STATUS" "$SWAP_CODE")"
+        registry_try_ghcr "$INSTALL_FOZRIA_APP couldn't be reached" \
+          "$(install_download_token_error_message "$SWAP_STATUS" "$SWAP_CODE")"
+        return 0
+        ;;
+      bad-credentials:saved)
+        echo "The Fozria API token saved in $ENV_FILE didn't work:"
+        install_download_token_error_message "$SWAP_STATUS" "$SWAP_CODE"
+        login_fozria_interactive
+        user="$NEW_FOZRIA_USERNAME"
+        logged_in=true
+        ;;
+      *)
+        # rate-limited or failed: no worse than before the swap existed.
+        local why="it couldn't be reached"
+        [ "$SWAP_RESULT" != rate-limited ] || why="it's had too many token swaps from here"
+        echo "Warning: couldn't check the Fozria token saved in $ENV_FILE at $INSTALL_FOZRIA_APP this time ($why)."
+        echo "Carrying on with it as it is. If it's an API token, re-run the installer later to swap it for a download-only token."
+        ;;
+    esac
+  fi
+
+  if [ -n "$from" ] && [ "$logged_in" != true ]; then
     [ "$from" != given ] || log "Logging in to $INSTALL_FOZRIA_REGISTRY as $user"
     if docker_login "$INSTALL_FOZRIA_REGISTRY" "$user" "$token"; then
       if [ "$from" = given ]; then
         NEW_FOZRIA_USERNAME="$user"
         NEW_FOZRIA_TOKEN="$token"
+      fi
+      # Only a token swap_api_token confirmed is download-only: every other
+      # path has a brand-new token already, or can't reach the app.
+      if [ "$renew" = true ] && renew_fozria_token "$user" "$token"; then
+        user="$RENEW_FOZRIA_USERNAME"
+        token="$RENEW_FOZRIA_TOKEN"
+        NEW_FOZRIA_USERNAME="$user"
+        NEW_FOZRIA_TOKEN="$token"
+        # So docker's config holds the new token too. The old one still
+        # works (renewing doesn't revoke it), so a failure here is only a
+        # warning, and .env gets the new token either way.
+        docker_login "$INSTALL_FOZRIA_REGISTRY" "$user" "$token" ||
+          echo "Warning: couldn't log in to $INSTALL_FOZRIA_REGISTRY with the renewed token this time; carrying on with the old one, which still works."
+        if [ -n "$RENEW_FOZRIA_EXPIRES_AT" ]; then
+          echo "Renewed your download token (it now lasts until $RENEW_FOZRIA_EXPIRES_AT)."
+        else
+          echo "Renewed your download token."
+        fi
       fi
     else
       category="$(install_registry_error_category login "$LOGIN_OUTPUT")"
@@ -2561,8 +2870,8 @@ registry_access() {
           ;;
       esac
     fi
-    context=pull-auth
   fi
+  [ -z "$from" ] || context=pull-auth
 
   log "Downloading Fozria $LATEST_VERSION from $INSTALL_FOZRIA_REGISTRY (this can take a few minutes the first time)"
   until pull_core "$LATEST_CORE_API_MIRROR"; do
@@ -2882,7 +3191,7 @@ uninstall() {
       rmdir "$DIR" 2>/dev/null || true
       echo
       echo "To finish: log Docker out of the Fozria registry (docker logout $INSTALL_FOZRIA_REGISTRY),"
-      echo "and revoke the API token on $INSTALL_FOZRIA_APP ($INSTALL_FOZRIA_TOKENS_WHERE)."
+      echo "and revoke its download-only token on $INSTALL_FOZRIA_APP ($INSTALL_FOZRIA_TOKENS_WHERE, \"Install on <machine>\")."
       echo "If you used a GitHub token: log Docker out of GitHub's registry (docker logout ghcr.io),"
       echo "and revoke the token at https://github.com/settings/tokens."
       ;;
@@ -3083,7 +3392,7 @@ main() {
   # there is one, and LATEST_ON_GHCR says whether every image is also on
   # ghcr.io. SOURCE is where this run downloads them from: the registry
   # when it has them and this install has (or is a new install that can be
-  # given) a Fozria API token; otherwise ghcr.io, as before -- but ghcr.io
+  # given) a Fozria token; otherwise ghcr.io, as before -- but ghcr.io
   # is only a choice when LATEST_ON_GHCR is true. A release only on the
   # registry always goes to it, and an install with no Fozria token then
   # pulls anonymously or is asked for one. An install with only a GitHub
@@ -3094,7 +3403,9 @@ main() {
   # switch later. --code is that switch already made: its install code is
   # swapped first, here (after the Docker and data checks, so little can
   # fail once it's spent), and its credentials win over the environment's
-  # and .env's.
+  # and .env's. A Fozria API token from the environment, .env or a prompt
+  # is swapped for a download-only token (swap_api_token) before docker
+  # sees it; only download-only tokens are ever saved.
   NEW_GHCR_USERNAME=""
   NEW_GHCR_TOKEN=""
   NEW_FOZRIA_USERNAME=""
@@ -3137,7 +3448,8 @@ main() {
         echo "The easiest way: on https://$INSTALL_FOZRIA_APP open"
         echo "$INSTALL_FOZRIA_INSTALL_WHERE and run the command it gives you."
         echo "Or switch now with your email and an API token made there under"
-        echo "$INSTALL_FOZRIA_TOKENS_WHERE. This install keeps its data either way."
+        echo "$INSTALL_FOZRIA_TOKENS_WHERE, which is swapped for a download-only token and"
+        echo "never stored. This install keeps its data either way."
         if confirm "Switch this install to your $INSTALL_FOZRIA_APP account now?"; then
           switch=true
         fi
@@ -3209,13 +3521,14 @@ main() {
     if [ -z "$NEW_FOZRIA_TOKEN" ] && [ -z "$SAVED_FOZRIA_TOKEN" ]; then
       if [ "$INSTALL_YES" != true ] && have_tty; then
         echo
-        echo "One-click updates need your $INSTALL_FOZRIA_APP email and an API token saved in"
-        echo "$ENV_FILE. You can skip this and re-run the installer later."
+        echo "One-click updates need a download-only token for your $INSTALL_FOZRIA_APP account"
+        echo "saved in $ENV_FILE: enter your email and an API token, and the API token is"
+        echo "swapped for one (it's never stored). You can skip this and re-run the installer later."
         if confirm "Enter them now?"; then
           login_fozria_interactive
         fi
       else
-        echo "Note: no Fozria API token saved -- one-click updates will need one. Re-run the installer to add it."
+        echo "Note: no Fozria download-only token saved -- one-click updates will need one. Re-run the installer to add it (with an install code, or an API token, which is swapped for one and never stored)."
       fi
     fi
   else

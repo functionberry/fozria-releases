@@ -31,7 +31,9 @@ you may still see the old name in URLs, package names and settings.
 ## The beta terms
 
 Fozria's private beta has its own licence and terms:
-<https://releases.functionberry.com/TERMS.md>.
+<https://releases.functionberry.com/TERMS.md>. The same text is published
+as <https://releases.functionberry.com/LICENSE.md>: it's Fozria's licence
+for the beta.
 
 - You accept them when you create your account or accept an invite.
   Existing accounts are asked once at their next sign-in, and again
@@ -55,26 +57,42 @@ curl -fsSL https://releases.functionberry.com/install.sh | bash -s -- --code K7Q
 ```
 
 The code in it works once, for a short time. The installer swaps it for
-a download-only API token, logs in to `registry.functionberry.com` with
-it, and saves the token in the install's `.env` (never the code). If the
+a download-only token, logs in to `registry.functionberry.com` with it,
+and saves the token in the install's `.env` (never the code). A
+download-only token can only download Fozria: it can't sign in to your
+account or do anything else with it. If the
 code has expired or was already used, press the button again for a new
 command. You can add other options after the code, for example
 `--name second --core-port 4010 --dashboard-port 5183`.
 
+The download-only token lasts 90 days. The installer (when you re-run
+it) and the in-app updater renew it by themselves before it expires and
+save the new one in `.env`, so there's nothing for you to do.
+
 ## Creating an API token
 
-If you'd rather not use the install command, the installer can log in to
-`registry.functionberry.com` with your app.functionberry.com account's
-email and an **API token** (your account password won't work). To make
-one:
+Use [the install command](#the-install-command) if you can. If you'd
+rather not, the installer can log in to `registry.functionberry.com` with
+your app.functionberry.com account's email and an **API token** (your
+account password won't work). An API token is a full key to your account,
+so the installer never stores it: it swaps it, once, for a download-only
+token at app.functionberry.com, and only that goes to Docker and into the
+install's `.env`. To make one:
 
 1. Sign in at <https://app.functionberry.com>.
 2. Open **Your settings → API tokens** and create a token.
 3. Copy it when it's shown: it's only shown once. It's 64 characters,
    digits and the letters a to f.
 
-Pick whatever expiry you're happy with. When it expires, make a new one
-and re-run the installer.
+Pick whatever expiry you're happy with: once the installer has swapped
+it, the install no longer needs it, and you can revoke it under **Your
+settings → API tokens** if nothing else uses it. The download-only token
+shows there too, as `Install on <machine> (<date>)`.
+
+If an older installer saved an API token in an install's `.env`, re-running
+the installer swaps it for a download-only token and says so. If
+app.functionberry.com can't be reached just then, it warns, carries on
+with the saved token, and swaps it on a later run.
 
 ## Installing
 
@@ -90,7 +108,8 @@ curl -fsSL https://releases.functionberry.com/install.sh | bash
 ```
 
 It checks Docker, then asks for your app.functionberry.com email and API
-token (the token isn't shown as you type; see
+token (the token isn't shown as you type, and is swapped for a
+download-only token, never stored; see
 [Creating an API token](#creating-an-api-token)).
 
 Either way, it downloads Fozria, starts it, and opens your browser on a
@@ -101,14 +120,16 @@ Once you've signed in, you can add one of the two example projects
 Getting started → Add an example**, to have something to click around.
 
 If you've already run `docker login registry.functionberry.com` yourself,
-it may not need to ask. It then offers to save your email and API token
-anyway: in-app updates will need them (see [Updating](#updating)). You can skip that and
-add them later by re-running the installer.
+it may not need to ask. It then offers to ask for your email and API
+token anyway, to save a download-only token for them: in-app updates will
+need it (see [Updating](#updating)). You can skip that and add it later
+by re-running the installer.
 
 To run it without any questions, add `--yes --accept-terms` after the
 install command's code, or set the credentials in the environment and
 pass `--yes --accept-terms` (`--accept-terms` accepts [the beta
-terms](#the-beta-terms)):
+terms](#the-beta-terms)). An API token given this way is swapped for a
+download-only token too, and never stored:
 
 ```sh
 curl -fsSL https://releases.functionberry.com/install.sh | FOZRIA_REGISTRY_USERNAME=you@example.com FOZRIA_REGISTRY_TOKEN=... bash -s -- --yes --accept-terms
@@ -203,8 +224,10 @@ with `--registry-domain`:
 - `docker-compose.yml`, which describes the containers. The installer
   replaces it on every run.
 - `.env`, which holds your instance's settings and **secrets**: its
-  database password, its encryption key and **your Fozria API token**,
-  which is kept there so that in-app updates can download new versions. It's
+  database password, its encryption key and **your Fozria download-only
+  token**, which is kept there so that in-app updates can download new
+  versions (never an API token: the installer swaps one for a
+  download-only token first). It's
   readable only by you (`chmod 600`). Don't share it or commit it
   anywhere. The installer keeps any line you add to it, for example SMTP
   settings.
@@ -226,7 +249,7 @@ that key. Keep a private copy of `.env` somewhere safe.
 ## Updating
 
 When a new release is out, admins see an "Update available" banner at
-the top of Fozria. Click **Update** there, or in Settings → Updates, and
+the top of Fozria. Click **Update** there, or in Admin → Updates, and
 confirm. Fozria then:
 
 1. takes a backup;
@@ -267,7 +290,8 @@ adding `--name X` after the code if you used one. It switches without
 asking for an email or token.
 
 Or re-run the installer as above: it offers to switch, and if you say
-yes, asks for your app.functionberry.com email and API token (see
+yes, asks for your app.functionberry.com email and API token, which it
+swaps for a download-only token and never stores (see
 [Creating an API token](#creating-an-api-token)). Either way it keeps
 your data and settings, takes a backup first, and from then on the
 install checks `releases.functionberry.com` for updates.
@@ -287,7 +311,7 @@ curl -fsSL https://releases.functionberry.com/install.sh | FOZRIA_REGISTRY_USERN
 Fozria backs itself up daily and keeps the newest 14 backups, in the
 `fozzie_backups_local` Docker volume. The installer also takes one before
 every update.
-Settings → Backups shows when the last one ran, and whether a later one
+Admin → Backups shows when the last one ran, and whether a later one
 failed (admins only).
 
 Run these from `~/fozzie` (or `~/fozzie-<name>`, with `-p fozzie-<name>`):
@@ -393,9 +417,10 @@ cd ~ && rm -rf ~/fozzie
 docker logout registry.functionberry.com
 ```
 
-Then revoke the API token on <https://app.functionberry.com>, under **Your
-settings → API tokens** (and `docker logout ghcr.io` if you ever used a
-GitHub token).
+Then revoke the install's download-only token on
+<https://app.functionberry.com>, under **Your settings → API tokens**
+(it's listed as `Install on <machine> (<date>)`), and `docker logout
+ghcr.io` if you ever used a GitHub token.
 
 Only delete the `~/fozzie` directory after `down -v`: deleting it after a
 plain `down` leaves your data behind with nothing that can open it.
@@ -421,7 +446,7 @@ as an AI provider:
    Environment="OLLAMA_HOST=0.0.0.0"
    ```
 
-2. In Fozria, go to Settings → AI resources and click **Add resource**.
+2. In Fozria, go to Agents → AI resources and click **Add resource**.
    Pick the **OpenAI-compatible** provider type, and set the base URL to
    `http://host.docker.internal:11434/v1`. Don't use `localhost`: Fozria's
    server runs in its own container, so to it `localhost` means that
@@ -480,6 +505,12 @@ The simplest way is a `.fozzie/test.json` file in the repository:
   that order, for example `npm run lint` and `npm run build`. Your agent
   also runs them after each change it makes. They're only in the file:
   the setting has no lint or build.
+- `dbReset` (optional) is for tests that need a fresh database. It
+  resets your agent's own test database (the one in `DATABASE_URL`)
+  from the root of the repository, before each attempt (after
+  `.fozzie/setup.sh`) and again after Fozria's own test run of the
+  merged result. It's never part of the test run itself. If it fails,
+  Fozria doesn't record a verified test result for that attempt.
 - `timeoutMinutes` (optional) is a whole number from 1 to 240. It
   defaults to 30.
 - `paths` (optional) is a list of folders and files the tests depend on.
@@ -496,8 +527,9 @@ instead:
 1. Open **Repositories** and select the repository.
 2. Select **Show properties panel**, the button beside its name.
 3. In the **Code repo** group, select **Edit** on **Test command**,
-   enter the command and select **Save**. **Test setup command** works
-   the same way.
+   enter the command and select **Save**. **Test setup command** and
+   **Test database reset command** (the setting for `dbReset`, only used
+   together with a Test command) work the same way.
 
 The setting's timeout is 30 minutes. **Test timeout (minutes)** can't be
 edited there yet, so for a different timeout use `timeoutMinutes` in the
@@ -570,8 +602,11 @@ agents how to work on it. All of them are optional.
 
 ## Feedback
 
-Email Mark at <TODO: Mark to fill in>. Screenshots, the version (shown in
-Settings) and what you were doing all help.
+Leave a comment on the
+[Feedback](https://app.functionberry.com/entity/de432044-de3a-4157-b581-9a6a017e47fc)
+item on app.functionberry.com (sign in with your account). Screenshots,
+the version (shown in **About Fozria**, in the account menu) and what you
+were doing all help.
 
 ## Troubleshooting
 
@@ -587,7 +622,15 @@ plugin on Linux, to one with Compose v2.20.0 or newer, then try again.
 email is wrong, or the token has expired, been revoked, or isn't an API
 token (your account password won't work). Make a new one (see
 [Creating an API token](#creating-an-api-token)) and run the installer
-again.
+again, or use [the install command](#the-install-command) instead.
+
+**"Couldn't reach https://app.functionberry.com to swap the API token for
+a download-only token".** The installer swaps an API token before it
+uses it, and couldn't reach app.functionberry.com to do that. Check your
+internet connection and try again, or use
+[the install command](#the-install-command). If it says it couldn't
+check the token saved in `.env` this time, it carried on with that token:
+re-run the installer later to swap it.
 
 **"This install code has expired or was already used".** The code in the
 install command only works once, for a short time. On
@@ -600,12 +643,21 @@ command again, or press the button for a new one.
 
 **"Couldn't swap the install code".** The installer couldn't reach
 app.functionberry.com. Check your internet connection and try again, or
-log in with an API token instead (see
-[Creating an API token](#creating-an-api-token)).
+log in with an API token instead, which the installer swaps for a
+download-only token (see [Creating an API token](#creating-an-api-token)).
 
 **"Your Fozria account isn't in Release testers".** Your token works, but
 your account can't download Fozria yet. Ask Mark to add your email to
 Release testers, then run the installer again.
+
+**"The Fozria download token in .env has expired or been revoked"** (or
+"didn't accept the Fozria token in .env -- it has expired or been
+revoked"). The in-app updater says this when the token it downloads
+with no longer works: it lasted 90 days and couldn't be renewed in time,
+or it was revoked. On app.functionberry.com open **Your settings →
+Install Fozria on your machine**, press the button for a new install
+command, and run it to re-run the installer. Your data and settings are
+kept.
 
 **"Too many login attempts".** Too many tries from your network in a short
 time. Wait a few minutes, then run the installer again.
