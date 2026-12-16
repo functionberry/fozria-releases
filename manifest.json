@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.24",
+  "latest": "0.1.25",
   "releases": [
+    {
+      "version": "0.1.25",
+      "publishedAt": "2026-12-16T19:56:07.391Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270217120001_tool_call_approvals",
+      "notes": "Fozria 0.1.25 lets agents on any model use your outside tools, and fixes updates that failed until the updater was restarted.\n\n**Updating:** click **Update**. Then **re-run the installer once**. The updater has a fix in this release, and only the installer replaces the updater. Your data and settings stay as they are. If **Update** fails, re-run the installer first.\n\n**Tool connections (early)**\n\n- **They now work for agents on non-Claude models.** Agents on OpenRouter, NVIDIA and other non-Claude models can use connections that need a credential, and connections where only some tools are allowed. Before this release they skipped both. Fozria passes each call on itself: it only forwards the tools you allowed, and keeps the credential out of the agent's prompt, logs and saved sessions. It isn't a sandbox, so a limited token still matters.\n- **Write calls still don't ask for approval first.** Allow only the tools an agent needs, and give each connection a token with the narrowest access that does the job. Asking first is being built: once it arrives, tools marked Write will ask by default, including on connections you already have.\n\n**AI profiles**\n\n- **Set the longest reply per level.** Each level of an AI profile now has a **Max output tokens** setting. Lower it if OpenRouter refuses runs for lack of credit, because OpenRouter sets credit aside for the longest possible reply.\n- A run refused for lack of credit now says so, and suggests adding credit or lowering this setting.\n\n**Updates**\n\n- **Updates no longer fail because of an old login.** The updater logged in to the Fozria registry only once, when it started. If that login failed, every update failed until someone restarted the updater. It now tries again at the start of each update.\n\n**Fixes and maintenance**\n\n- All images now run on Node 24.\n- Links on Home's digest card are easier to tap.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:abac1dcfeb9833de6b4a8f7f66006e784dd28950e44e0c6400453d665cd74b2d",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:8275a7d1b1f81a6003cfdc028d2e6f2a3a2f99eab37c19d8e88a8264937e1ba6",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:a44782132d35a239c7174065af26819e5683e30016df6f70bc2df36449f1b717",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:b8a0044fbf3607c43ed0b53ada1187b48b0f9ee6b8f9ca5a9bfa882084e8bcde",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:dc01732aab3ece43b897d7d3f15c77bfc6a5e691375b0a4e0090b19e60f5e12e"
+      },
+      "composeSha256": "0c6dca3047015980aafa67a9a26ab19be611fef3dafa4f4f4423fe6964ea04ce",
+      "migrationsSha256": "40593d6cb55932019277c82455ecf098b0278affd1894734881e47ee98ab03b4"
+    },
     {
       "version": "0.1.24",
       "publishedAt": "2026-12-16T02:05:35.139Z",

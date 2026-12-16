@@ -659,6 +659,14 @@ Install Fozria on your machine**, press the button for a new install
 command, and run it to re-run the installer. Your data and settings are
 kept.
 
+**"Couldn't reach registry.functionberry.com to log in"** (or "The
+updater couldn't reach registry.functionberry.com to log in: try the
+update again in a few minutes"). The in-app updater couldn't reach the
+registry it downloads from, for example because your network wasn't up
+yet when Docker started. Your token wasn't checked, and is probably
+fine. Wait a few minutes, then press **Update** again: the updater logs
+in again by itself at the start of each update.
+
 **"Too many login attempts".** Too many tries from your network in a short
 time. Wait a few minutes, then run the installer again.
 
