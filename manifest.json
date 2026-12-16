@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.23",
+  "latest": "0.1.24",
   "releases": [
+    {
+      "version": "0.1.24",
+      "publishedAt": "2026-12-16T02:05:35.139Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270217120000_profile_max_output_tokens_and_insufficient_credit",
+      "notes": "Fozria 0.1.24 makes agents on cheaper, non-Claude models more reliable, and shows what agents do with outside tools.\n\n**Updating:** click **Update**. Nothing in the updater has changed, so you don't need to re-run the installer if you did so for 0.1.23.\n\n**Better runs on OpenRouter and other models**\n\n- **Failed checks no longer waste the work.** When an agent finishes a change but its typecheck, lint or tests fail, the next attempt now starts from those changes and sees what failed, instead of starting again from nothing. This applies to attempts made after you update.\n- **Fewer credit refusals.** OpenRouter sets credit aside for a model's longest possible reply, so large models could be refused even with money in the account. Agents now cap replies at 32,768 tokens on OpenRouter by default.\n- **Clearer provider errors.** The provider's own message now appears in the attempt's output. A credit refusal, or a run where the model never answered, is reported as a provider problem instead of as a run that made no changes.\n\n**Tool connections (early)**\n\n- **See outside tool calls.** An attempt's Activity card now lists the outside tools an agent called: the tool, its connection, whether it reads or writes, whether it worked and how long it took. Credentials and results are never recorded. The 0.1.23 notes said calls were already recorded; that starts with this release.\n- **Known limit:** agents on models other than Claude can't yet use a connection that has a credential, or one where only some tools are allowed. A fix is being built.\n- Write calls still don't ask for approval first, so keep giving each connection a token with the narrowest access that does the job.\n\n**Fixes and maintenance**\n\n- Faster lists of assigned work on large installs.\n- This week's dependency updates.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:42219193c17bd6d8a1af25743448fc86ff6d3af98dbe98bd374ae2b85272834a",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:737aaab1ca13b25340d09de84716c323ed33fba7388ededd40276960e766bfce",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:aacec7cee44dcfdd6a9c6a0754487a82ceb4ac4f873db91988c417b5f8f7ad69",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:58774ab5edddc5244df3b6ee79beafaf0d44040ec4d42236fba54618cf77a768",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:05befa245aa14f1903098b84292657750513c28775e28ae9e3cd3298d6741c30"
+      },
+      "composeSha256": "0c6dca3047015980aafa67a9a26ab19be611fef3dafa4f4f4423fe6964ea04ce",
+      "migrationsSha256": "d437e6c7f67bac79ca4644994cd0cbc683ac9b44b00d4e91d98cf9d2a84f2bc1"
+    },
     {
       "version": "0.1.23",
       "publishedAt": "2026-12-15T08:10:09.828Z",
