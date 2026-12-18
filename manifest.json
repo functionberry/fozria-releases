@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.25",
+  "latest": "0.1.26",
   "releases": [
+    {
+      "version": "0.1.26",
+      "publishedAt": "2026-12-18T23:53:25.510Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270217120002_tool_connection_auth_types",
+      "notes": "Fozria 0.1.26 makes agents ask before they use a tool that changes something, and makes tool connections easier to set up.\n\n**Updating:** click **Update**. You don't need to re-run the installer this time.\n\n**Tool connections (early)**\n\n- **Write tools now ask first, including on connections you already have.** When an agent calls a tool marked Write, the call waits in your Inbox, showing the agent, connection, tool, target and arguments, until you **Approve** it or **Deny** it (with an optional reason). The agent waits up to 15 minutes, and that wait doesn't count against its time limit. Read tools run without asking.\n- **Choose which tools ask.** Each Write tool in a connection's **Tools** dialog has an **Ask first** checkbox, on by default. Untick it only for tools you're happy for agents to use unchecked.\n- **Works on every model.** Agents on OpenRouter, NVIDIA and other non-Claude models ask first too.\n- **Easier to set up.** The new connection dialog has presets for Atlassian, GitLab, Slack and GitHub, a choice of authentication (Bearer token, username and token, or a custom header) and a **Test connection** button.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:d5e77e4c8c3096ad7fc77379337a158901c1e8b6b981c989d873246dda8877ca",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:850e364771e49364dc128f44ed8e3d1f672e8fe0f2eb74a4d8e5beccc9e726fa",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:14f4df4cbf4c2d39ab0eb1c9e52ddbb5f240cc93273b623293d4411795edc422",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:a56d9879180f9186b0b6209eac9ad4a374e79b0dcc61db7c395808ccc271a888",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:028f7c9515d4de05fafb0eb13401b78aadd621cb35aa56d90b3cc6956425f97e"
+      },
+      "composeSha256": "0c6dca3047015980aafa67a9a26ab19be611fef3dafa4f4f4423fe6964ea04ce",
+      "migrationsSha256": "6fcc9fb8aa9b7c7c6148f7fcb2d5e35950411e8c412777623d7ba798b07d4f91"
+    },
     {
       "version": "0.1.25",
       "publishedAt": "2026-12-16T19:56:07.391Z",
