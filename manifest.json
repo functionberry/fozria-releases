@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.26",
+  "latest": "0.1.27",
   "releases": [
+    {
+      "version": "0.1.27",
+      "publishedAt": "2026-12-21T20:12:52.274Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270218120001_release_previous_source",
+      "notes": "Fozria 0.1.27 lets you schedule work and connect your own AI assistant. It also lets agents ask for tools they aren't allowed yet, and shows why an agent isn't picking up work.\n\n**Updating:** click **Update**. You don't need to re-run the installer this time.\n\n**Scheduling work**\n\n- **A Schedule card on every work item.** On a work item's Overview you can set when it becomes available, make it repeat (for example every 15 minutes, or daily at 09:00) and see its next run. **Schedule…** is also in the ⋯ menu.\n- **Agents can come back later.** An agent waiting on something outside Fozria can hide its own step until a later time and end its run. Coming back later doesn't count against its attempts.\n\n**Connect your own AI assistant (early)**\n\n- **A toolset for people, not just agents.** Point your own Claude Code or other MCP client at Fozria with your API token. Your assistant can then search, read your Inbox and Needs attention, create, edit, assign and schedule work, comment, and answer questions, all as you and with your permissions.\n\n**Tool connections (early)**\n\n- **Agents can ask for a tool they aren't allowed.** If a connection has a tool an agent needs but can't use, the agent can ask for it. The request appears in the Inbox of whoever manages the connection, showing the tool, whether it reads or writes, the agent's reason and who it affects. You can **Allow** it, or **Refuse** it with an optional reason.\n- **A guided finish when you add a connection.** After a new connection saves, its tools open straight away, with read tools allowed and write tools off. You can then attach it to an agent, a team or an AI profile.\n- **New guide** to connecting agents to Atlassian, GitLab and Slack MCP servers safely.\n\n**Models by level**\n\n- **A paused model no longer stops work silently.** If a profile's Basic or Standard model is paused, steps at that level go to the next level that's working. If that next level would cost money, Fozria asks first: an approval appears in your Inbox.\n- **See why work is waiting.** An agent's Queue tab says when a step is waiting because its level is paused, because no model can serve it, or because it's scheduled for later. The agent page and the profile's **Models by level** editor show which levels are paused, why, and where to fix that. Needs attention lists steps no one can run for that reason.\n\n**Releases (for maintainers)**\n\n- Releases are now work items. A repository has a Releases list, also under **Work → Reports**, with **Draft a release** from the newest edge build. Each Release shows what it ships, draft notes for a person to edit, its checks, an Approve step for Release managers, and its build and publish progress.\n\n**Agent reliability**\n\n- An agent step that keeps declaring itself Done without changing anything or showing evidence is now stopped and marked Blocked, instead of running again and again.\n\n**Fixes and maintenance**\n\n- All images now run on Node 26, the current long-term support release, on both Intel and ARM machines.\n- Downloaders no longer see welcome and Getting started items for things they can't do.\n- Updated dependencies, including GraphQL 17 and Playwright 1.66.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:d65b0b08ca60236c2a29375c688eb751c404894945cc6e469365e34d6ecf9c45",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:9b9597d7996bbbb152e104317993f913067b64dd23940826f12aac35e8dc3858",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:db4835071725e0b5baec291bd4793885db033cc1ba90e31c34a92e45a040bd18",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:7df3b861c0a0a2a2b5355354ac2959f2b9508d0e0507231f75df28e7444845be",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:7e065ee99335176c3e4402b496754eda22730d4bd5b451f30c59dea5145d5db1"
+      },
+      "composeSha256": "0c6dca3047015980aafa67a9a26ab19be611fef3dafa4f4f4423fe6964ea04ce",
+      "migrationsSha256": "e3756a3fc0753e875e21ae336e51e1f6b8dc2186bac7ebbfdb13d542b3dde86a"
+    },
     {
       "version": "0.1.26",
       "publishedAt": "2026-12-18T23:53:25.510Z",
