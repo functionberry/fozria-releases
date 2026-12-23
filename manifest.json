@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.27",
+  "latest": "0.1.28",
   "releases": [
+    {
+      "version": "0.1.28",
+      "publishedAt": "2026-12-23T19:38:52.612Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270218120001_release_previous_source",
+      "notes": "Fozria 0.1.28 gives repeating work its tool connections, keeps Fozria's own credentials away from outside hosts, and makes everyday editing quicker.\n\n**Updating:** click **Update**. You don't need to re-run the installer this time.\n\n**Tool connections (early)**\n\n- **Repeating work can use its tool connections.** A recurring task, such as \"check for new merge requests every 15 minutes\", now gets the same connections as the agent's other work, on Goose as well as Claude. Before this release, recurring runs on Goose had only Fozria's own tools, so a task that needed GitLab, Jira or Slack couldn't reach them.\n- **Recurring runs can comment.** A recurring task can now leave a comment on a work item, for example to note what it found.\n- **Asking for a tool says what will happen.** When an agent asks for a tool it isn't allowed, its reply now says the request is waiting for someone to allow it, rather than suggesting the tool will be available straight away.\n\n**Security**\n\n- **Fozria's own credentials stay on this instance.** An agent's Fozria token is only ever sent to this instance, and its git token only to the run's own repository. Before this release the git token was offered to any host the agent's git talked to, including outside servers such as a self-hosted GitLab. Recurring and other tool-only runs no longer get a git token at all, because they don't need one. Credentials for outside services still come only from tool connections.\n\n**Working with items**\n\n- **Pages update after a change.** Status, roll-ups, breadcrumbs and names update straight away, without a refresh.\n- **Assign to me and Assign to my team.** One click from the assignee field, the ⋯ menu or a right-click.\n- **Set a due date** on any work item from its Properties panel.\n- **Closing a repeating item asks to stop its schedule.** Marking a repeating item Done or Won't do now offers to stop its schedule, instead of failing.\n- **A wider Properties panel.** Drag its edge to resize it. Fozria remembers the width in each browser.\n- **Explorer remembers its view.** Hide completed, Show archived and Show cost stay as you left them across visits and reloads.\n- **A clearer header.** The title no longer looks like a link, and the ⋯ menu sits next to it.\n- **A shorter activity feed.** \"Attempt finished\" takes one or two lines. The details and full transcript open in a dialog.\n- **Agents is higher in the sidebar,** directly below Inbox.\n\n**Coding agents**\n\n- **Faster feedback on changes.** An agent's self-check and its Run tests step now run the tests affected by the change first and stop at the first failure. The full suite still runs before anything merges, so nothing gets past it.\n- **Pipeline health shows the miss rate:** how often the affected tests passed but the full suite then failed.\n\n**Fixes and maintenance**\n\n- Lists of an item's children can now be searched and filtered by status (for API and MCP clients).\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:45763e4b56bf8d4951640ed58f2da80df939dd808a4e31be999510a213c490a4",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:b3d0097608a0dfccdacbeabd2c7f38e344feec8b570cf3fec47eb92a1d993513",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:82e15bea191d7f81342ea7d78f64440d0b985628ea675c33d99ead07a36743dc",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:792e25bde24ffc02a410cb8c1c4ef464f02efc0a596d6482dde1e6c224c86863",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:07788cc71082ac613f1ea018ec8554bd9d839f88d68b6c45b633cceda5c65b25"
+      },
+      "composeSha256": "0c6dca3047015980aafa67a9a26ab19be611fef3dafa4f4f4423fe6964ea04ce",
+      "migrationsSha256": "e3756a3fc0753e875e21ae336e51e1f6b8dc2186bac7ebbfdb13d542b3dde86a"
+    },
     {
       "version": "0.1.27",
       "publishedAt": "2026-12-21T20:12:52.274Z",
