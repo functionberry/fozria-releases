@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.28",
+  "latest": "0.1.29",
   "releases": [
+    {
+      "version": "0.1.29",
+      "publishedAt": "2026-12-24T10:06:36.007Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270219120000_test_run_queue",
+      "notes": "Fozria 0.1.29 gets agents running again after 0.1.28, and makes it easier to reorganise work.\n\n**Updating:** click **Update**. You don't need to re-run the installer this time.\n\n**Agents run again**\n\n- **Fixed: no agent could start work on 0.1.28.** Every agent run on 0.1.28 stopped straight away with a syntax error in the agent's startup script (`entrypoint.sh: syntax error near unexpected token '('`), so agents picked up work but never made progress. This release fixes the script. The agent image's own tests now check that every script it runs parses, so this mistake can't ship again.\n- **If you patched your agent image by hand** to get round this, put `FOZZIE_AGENT_IMAGE` in your `.env` back to the 0.1.28 value **before** clicking Update. You don't need to restart anything first: the update recreates the agent service on the fixed image. The updater only updates from a release's own images, and stops with an error otherwise.\n\n**Working with items**\n\n- **Move an item to a new parent.** Change an item's parent from its Properties panel or from the ⋯ menu. A moved item goes to the end of its new parent's list.\n- **Children instead of Steps.** On an item's Overview, the Steps card is now called **Children** and has an **Add child** button.\n\n**Coding agents**\n\n- **Groundwork for faster merges.** Fozria can now queue test runs, skip running the same tree twice and wake the steps waiting on a result. Nothing changes in how work merges yet; later releases build on this.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:73388bedf0b3d9b1e489f62d25f471076d5973bb210edff541e3f72e1dc10404",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:9c94e1a42a3e5fec5105ec69c172a1176c4c8eedd81de7a200a9da62e47ef556",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:456368c3691b33a65757d4e1fe51a3f2f82ce7239f7c79089988a7a3f420ed88",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:c7cacd16b888cf9f36c0b1bb9421b53d88626cb649be2eac01648011f9ac5fa2",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:3ca5551e0d0041895b538582ec5ce3a79911d7901c89b4cb88c9418c8f7e2098"
+      },
+      "composeSha256": "1a5008e10ea52ebf722758a7f027515a9910ca678224121f09e886df97406e24",
+      "migrationsSha256": "7a15773d6ab653dd84083db0600dd7895db2d2e6247f6a8a6a061b0fd4c38b52"
+    },
     {
       "version": "0.1.28",
       "publishedAt": "2026-12-23T19:38:52.612Z",
