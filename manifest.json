@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.29",
+  "latest": "0.1.30",
   "releases": [
+    {
+      "version": "0.1.30",
+      "publishedAt": "2026-12-26T06:14:57.725Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270222120000_work_run_count",
+      "notes": "Fozria 0.1.30 lets agents work on repositories hosted somewhere else, such as GitLab or GitHub, and makes merges faster.\n\n**Updating:** click **Update**. You don't need to re-run the installer this time.\n\n**External repositories (early)**\n\n- **Add an external repository.** The new-repository dialog has **Add an external repository**: give the remote's URL and a tool connection holding its credentials. Fozria checks it can reach the remote once, then the repository's page shows its remote URL and connection.\n- **Agents work in it.** A task under an external repository clones from the real remote, works on its own branch, runs its checks and pushes the branch back. The git credential an agent uses only works for that repository's host. To keep a branch up to date, agents merge the default branch in; they never rebase.\n- **Early.** Fozria's own pull requests, approvals and merges still apply only to repositories hosted in Fozria. For an external repository, review and merge the pushed branch in the remote's own tool.\n\n**Working with items**\n\n- **Change status from the header.** An item's status chip is now a menu. **Done** is only offered once nothing blocks the item, and cancelling a container closes its open children too.\n- **Tidier menus.** The ⋯ and right-click menus are grouped, with **Navigate ▸** and **Copy ▸** submenus, and only show what you can do. Card rows open their menu on right-click too.\n- **The Children tab is back,** paged, with a count, open/finished/all and text filters, and **Add child**.\n- **Repeating items** show how many times they've run and when they last ran, and you can skip the next run.\n\n**Coding agents**\n\n- **Faster merges.** Core tests run in parallel, so test runs take about 45 minutes on the maintainers' machine instead of about 75. A failing test file is retried once before it counts as a failure.\n- **Flaky tests.** Pipeline health lists tests that fail and then pass. Tests that do it often are quarantined so they don't block merges, and you can clear a quarantine on each row.\n- **An optional test runner** can run test suites for agents, so they can get on with other work meanwhile (see DEPLOYMENT.md, \"Test runner\"). It's off by default, and agents then run suites themselves, as before.\n\n**Known issue**\n\n- Some of the dashboard's own automated tests fail in this release, including those for the Activity page. A fix is in progress. If the Activity page doesn't load for you, let us know.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:477fe5ff87fda9dd39f456ae123bb80fad3d9e678bd381f9d7e438fa2c42e750",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:6bc6ec121f9d7b6f0ead173e339c681a7fc56019f6af432d900c80f2aa8ad890",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:d39633eda5f82d3341d24e6cdbc552b8f56b9d6e0392d24620ea6129fe5f66cf",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:ec446a80e81d0176adf20ff575c6565ea1013e05797edf87e6da9a0035dba2c0",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:fda2745b830f40157668738c93eabca9feda66905d565bf5f723fa2168c9d54f"
+      },
+      "composeSha256": "3376967dcbce24a158ecb8217c87ea1da1509963dbd5c9d3c2dd92dbdb8adfff",
+      "migrationsSha256": "be13bf48b93ed801264d57034aea9366dd0d2116bc8eb8afcf67883f08316a70"
+    },
     {
       "version": "0.1.29",
       "publishedAt": "2026-12-24T10:06:36.007Z",

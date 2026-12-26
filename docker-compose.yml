@@ -389,6 +389,11 @@ services:
       # applicable and the UI gate doesn't apply (ADR-0240), and there's
       # no Playwright pre-pull either.
       UI_RUNNER_PARTICIPANT_ID: ""
+      # No test runner on tester installs either: REPO_MOUNT has no
+      # test-runner compose file, so every suite runs inline (ADR-0399 §3
+      # INLINE). MAX_CONCURRENT_TEST_RUNNERS only matters with a runner,
+      # so it isn't set here.
+      TEST_RUNNER_PARTICIPANT_ID: ""
       MAX_CONCURRENT_AGENTS: ${MAX_CONCURRENT_AGENTS:-1}
       POLL_INTERVAL_SECONDS: "20"
       # ADR-0148: pause an agent once its Claude subscription window
