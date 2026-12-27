@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.30",
+  "latest": "0.1.31",
   "releases": [
+    {
+      "version": "0.1.31",
+      "publishedAt": "2026-12-27T23:46:16.680Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270223120001_profile_model_tests",
+      "notes": "Fozria 0.1.31 completes the loop for external repositories: agents can now open a merge request on GitLab, watch its pipeline and review threads, and act on them, with the merge request shown on the work item. It also lets you connect an AI assistant such as Claude Code to Fozria, and tidies up menus, activity and agent settings.\n\n**Updating:** click **Update**. You don't need to re-run the installer this time.\n\n## External repositories\n\n- **Merge requests.** A new **External repository coding task** template takes a task from plan to a merge request on the remote: agents open the MR, then watch its pipeline, approvals and review threads, and only wake up when something needs them. Merging still happens in the remote's own tool.\n- **See the merge request in Fozria.** A work item's header shows a chip for its merge request, and its Overview card shows the link, state, pipeline, approvals and open threads.\n\n## Connect an AI assistant\n\n- **Your settings → API tokens → Connect an AI assistant (MCP)** creates a token and shows a ready-to-paste command for Claude Code or another MCP client, so an assistant can read and update your work as you. See CONNECT_AN_AI_ASSISTANT.md for the details, including running it from the agent image.\n\n## Improvements\n\n- **Activity you can read.** Every activity event has a plain-language title with its key detail inline, and you can filter the Activity tab and Activity page by category. The filter stays in the URL.\n- **Tidier menus.** Aspects and templates have their own submenus, and an item's ⋯ menu only offers what you're allowed to do.\n- **Repeating items stand out.** A chip marks repeating work everywhere it appears: the Explorer, previews, cards, Children, work queues, Following, batches and sprints. Its status menu offers Run now and Skip next run.\n- **Children in a sensible order.** Children are ordered by what depends on what, then by date.\n- **Agent settings.** AI profiles are listed as a table with a ⋯ menu for each one. Model prices come from the provider's list, and each profile level remembers its last model test. Step up and the Home digest settings moved to a new **Settings › Agents** page.\n- **Merge trains (groundwork).** Repository pages have a **Merge train** tab, and Pipeline health has merge-train figures. They stay empty until merge trains are switched on in a later release.\n\n## Fixes\n\n- **Federation.** A mirrored item can no longer be shared on to a third instance, and a share offer says what it leaves out.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:03b6c7a0223414dcd543efa372720bfd616ef1f83a31d8f80db047bebdda67dc",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:7c0ec8bf923f6efa90413966e22906a4ac270f2b98fd867026e38968628588e3",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:1feb4b7804939ccf216744570777ad4f87637a9d2e836928a0930b3c091e0ed0",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:9260e1df89fd9429b7398962c3b744749ca2bdecdf08f57b040e9bcf1f6d4a78",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:4be44d548836da4bdda324b86310ef9cec421f04d2b9e10506fbaba3666fcb7d"
+      },
+      "composeSha256": "0e340af17c898e44b3469afb65c1340adc672a1df58b8657055a55c532c3c91d",
+      "migrationsSha256": "4c85b25ce1897f9e0e61e46d8273996c3a767e0e513a6d78ee9b1a7d0a944cae"
+    },
     {
       "version": "0.1.30",
       "publishedAt": "2026-12-26T06:14:57.725Z",

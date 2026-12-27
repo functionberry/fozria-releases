@@ -486,6 +486,23 @@ to add the agent service: in-app updates don't add it. Until then, the
 Agents page says "Agent service not set up on this instance" and shows
 the command to run.
 
+## Connecting your AI assistant
+
+You can connect your own AI assistant (Claude Code, Claude Desktop,
+Cursor or another MCP client) to Fozria, so it can read your Inbox,
+create and assign work and set up recurring jobs for your agents, acting
+as you. In Fozria, open **Your settings → API tokens → Connect an AI
+assistant (MCP)**: it makes a token and shows, once, a ready command to
+paste. Open the dashboard at an address the assistant's machine can
+reach first, because the command uses the address in your browser.
+
+The command runs Fozria's agent image with Docker. On another machine,
+Docker needs to log in to `registry.functionberry.com` with your
+app.functionberry.com email and an API token, then pull the image. The
+"Connect an AI assistant" guide in Fozria's repository
+(`docs/CONNECT_AN_AI_ASSISTANT.md`) covers that, connecting by hand,
+troubleshooting and a worked example.
+
 ## Tests on your own repository
 
 A coding task has a **Run tests** step. For your agent to test a change,

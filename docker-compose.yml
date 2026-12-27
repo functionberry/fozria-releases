@@ -105,6 +105,8 @@ services:
       FOZZIE_UI_RUNNER_PARTICIPANT_ID: ${FOZZIE_UI_RUNNER_PARTICIPANT_ID:-}
       # ADR-0399: the test runner's participant id; empty = suites run inline.
       FOZZIE_TEST_RUNNER_PARTICIPANT_ID: ${FOZZIE_TEST_RUNNER_PARTICIPANT_ID:-}
+      # Shown in Settings → API tokens' Connect an AI assistant command.
+      FOZZIE_AGENT_IMAGE: ${FOZZIE_AGENT_IMAGE:-}
       # No FOZZIE_VERSION here: the image's own baked-in version is what
       # instanceVersion reports, so the updater's health check verifies
       # the image that's actually running, not .env's say-so.
