@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.31",
+  "latest": "0.1.32",
   "releases": [
+    {
+      "version": "0.1.32",
+      "publishedAt": "2026-12-30T02:12:38.645Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270227120001_guide_answer_activity",
+      "notes": "Fozria 0.1.32 makes merges much faster: changes now land through merge trains, and each change runs only the tests it affects. It also lets an agent use an external repository as its default repository, and adds a \"Waiting on review\" view and a Merge requests tab for external repositories, a new Home card, an Edit profile dialog for AI profiles, and help pages across most of the app.\n\n**Updating:** click **Update**. You don't need to re-run the installer this time.\n\n## Faster merges\n\n- **Merge trains are on for Fozria's own repository layout.** Attempt merge joins a train and waits. The full test suite runs once for each train, on the exact code that lands, so each change no longer runs it separately.\n- **Run tests checks only what changed.** Each change runs typecheck, lint and the tests its files affect. Changes to the GraphQL schema, the Prisma schema and migrations, system templates and package files now select just the tests for what changed, instead of every test.\n- **Less overlap between agents.** When an agent picks its next task, it prefers one whose files don't overlap work already under way.\n\n## External repositories\n\n- **An agent's default repository can be external.** The Repository picker in an agent's settings lists external repositories, labels them, and shows that the agent needs a tool connection for that repository host before you assign it. Runs then clone the repository from the remote with that connection, as tasks under an external repository already do. New coding tasks for that agent outside any repository get the merge-request pipeline. An existing Fozria-pipeline Coding Task outside every repository is refused before it's claimed: create it under a repository, or re-create it.\n- **Waiting on review.** Your Inbox has a \"Waiting on review\" group: your open merge requests, and how long each has waited.\n- **Merge requests tab.** An external repository's page lists its open agent merge requests, with their state, pipeline, approvals and open threads.\n\n## Improvements\n\n- **A clearer Home card.** The Home card is in four parts: what changed, what's stuck, what needs you, and what's next.\n- **Edit profile dialog.** An AI profile opens in one dialog, with General, Models, Guidance and Tool connections tabs and a single Save. Advanced is now an ordinary level.\n- **Help pages.** The existing help pages have been checked and corrected. New pages cover External repositories, AI profiles and agent settings, Partners, Pipeline health, Releases, Needs attention, My work and Search.\n- **Federation.** You can remove a disconnected partner link from the Partners page, and disconnected links are shown apart from the others. An admin can move received (mirrored) work within their own tree.\n- **Connect an AI assistant.** The Settings shortcut now fills in the agent image on installs updated with Update, not only on fresh installs.\n\n## Security and maintenance\n\n- **mysql2** is updated to fix a critical/high security finding.\n- Dependency updates, including nodemailer 11 and the Geist 6 font.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:2013e05152304d8438f2a6b369af741eb684691a0e4004ef58aa61390b9829fc",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:a6573d64f65bba0234f5591c4b6e5bc66d8b5bd325d6acd219474207ad663646",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:4f1c6392a8e11cb48fec088b31fd9102ce37c0970c0d85d4aa4985ede50ebb3b",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:a19155e79a89a5b327732667c84663c9b6f9162bb2de22514e66b5f707e7ad88",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:a6fd8adf442f3612c669e73bd77abee75316e47143d4495c1c8b280679dc94b6"
+      },
+      "composeSha256": "0e340af17c898e44b3469afb65c1340adc672a1df58b8657055a55c532c3c91d",
+      "migrationsSha256": "850948f74bffac8177d82eb4a3fb3e54c76149622e31fd6d02cb857c7279a3f2"
+    },
     {
       "version": "0.1.31",
       "publishedAt": "2026-12-27T23:46:16.680Z",
