@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.32",
+  "latest": "0.1.33",
   "releases": [
+    {
+      "version": "0.1.33",
+      "publishedAt": "2026-12-30T23:36:09.328Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270228120000_tool_connection_tool_missing_since",
+      "notes": "Fozria 0.1.33 keeps a tool connection's settings when its server briefly stops listing a tool, stops agents with an external default repository from repeatedly picking tasks they can't run, and adds more help pages.\n\n**Updating:** click **Update**. You don't need to re-run the installer this time.\n\n## Tool connections\n\n- **Refresh no longer forgets a tool's settings.** If the server stops listing a tool, for example during a brief glitch or while the login can't reach part of the service, Fozria keeps the tool and its settings. The tool shows **Not listed by the server at the last refresh**, its controls are greyed out, and agents don't get it meanwhile. When a later Refresh lists it again, it comes back with the settings it had. To forget a tool for good, choose **⋯ → Remove…** on its row.\n- Groundwork for signing in to tool connections with OAuth: a personal sign-in is used only while nobody else can direct the agents. Signing in from the dashboard comes in a later release.\n\n## External repositories\n\n- **Agents with an external default repository skip tasks they can't run.** A Fozria-pipeline Coding Task outside every repository is no longer offered to such an agent, so it doesn't pick and refuse the same task on every run. The Queue tab shows why the task is waiting.\n\n## Help and settings\n\n- New help pages for Your settings (including connecting an AI assistant), People, Reports and sprints, and Templates.\n- Agent settings has a Guide profile setting, groundwork for the Guide's conversations.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:dd5d2ebc4d4f84da375d45d0e21ed92fcc5bc4a202b66e85b16876400ba4c0cd",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:9f60b3ae5740f6093ccc9229248cb28804c72fa275bfa1368fce123023425e75",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:ba90cfbb27a2db647725eeb441198aba5694ba87537374335856997c99e71d47",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:1e75c1e18360bdc6cf7f2536a72c2d9203ba0f240fa5f6c855c780711e97a475",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:cf5b4a39170550009c60b48a467c7a82b7e2bdadca00a9537b3634837a01c7ef"
+      },
+      "composeSha256": "0e340af17c898e44b3469afb65c1340adc672a1df58b8657055a55c532c3c91d",
+      "migrationsSha256": "b53afa79e4b437ebcd02fc6e9a56755b1f5ba510eb7e182ecc1c9b6c5f2d5e11"
+    },
     {
       "version": "0.1.32",
       "publishedAt": "2026-12-30T02:12:38.645Z",
