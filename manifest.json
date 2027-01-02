@@ -1,7 +1,23 @@
 {
   "schema": 1,
-  "latest": "0.1.33",
+  "latest": "0.1.34",
   "releases": [
+    {
+      "version": "0.1.34",
+      "publishedAt": "2027-01-02T04:46:03.019Z",
+      "minUpgradableFrom": "0.1.0",
+      "lastMigration": "20270228120002_tool_connection_oauth_renewal",
+      "notes": "Fozria 0.1.34 lets you sign in to tool connections with OAuth, adds the Guide's conversations in the dashboard, and tidies the AI resources settings into a table with an edit dialog.\n\n**Updating:** click **Update**. You don't need to re-run the installer this time.\n\n## Tool connections: sign in with OAuth\n\n- **Sign in from the connection dialog.** A connection that uses OAuth has a **Sign in** button. You go to the service, approve access, and come back to a page that continues to the connection's tools.\n- **Presets with setup steps** for Atlassian, GitLab, Slack, GitHub, Linear and Notion. Each one explains what to set up at the service and the risks in plain words.\n- **Sign-in status on every connection.** The connection's ⋯ menu has **Sign in again** and **Sign out**. Sign out also revokes the access at the service.\n- **Access stays fresh.** Fozria renews access one connection at a time, including during long agent runs (on the Claude runner and on Goose). If renewal fails, the connection shows **Needs sign-in** and the person who signed in gets an Inbox task.\n- **Choose which AI providers may use each connection.** Every connection has an AI providers setting, so you decide which models see its tools.\n- The dialog shows whose sign-in a connection uses. Fozria warns you, and names the connections, before an invite or a federation link would pause personal sign-ins. Personal sign-ins are used only while nobody else can direct the agents.\n\n## The Guide\n\n- **Conversations with the Guide.** A conversation page shows messages, a composer, live answers, and **Stop** and **Try again**. Your conversations are listed under **My work › Conversations**.\n- **Ask the Guide** from any item's ⋯ menu. This opens a conversation linked to that item.\n- To turn it on, choose a Guide profile in **Settings › Agents**. The profile needs an AI resource with an API key; a Claude subscription can't run the Guide yet.\n\n## AI resources\n\n- The resources list is now a table, with a ⋯ menu on each resource.\n- **Edit resource…** opens a dialog with General, Models and Limits tabs and a single Save. It replaces the inline edit form. **Resume now** on a paused resource opens the Limits tab.\n\n## Help and security\n\n- New Admin settings help page (Access, Welcome, Repair, Updates), and a check that every dashboard page has a help page.\n- Updated the `ws` dependency to fix two critical/high security findings.\n",
+      "images": {
+        "core-api": "registry.functionberry.com/fozria-dist-core-api@sha256:5b5b512cbb2197da9fbf7e3a427c344dded2d7352aed5245eb77b082c7807f3b",
+        "dashboard": "registry.functionberry.com/fozria-dist-dashboard@sha256:1caaa9e09b2170f6d6dabab93c0b0368daa32e6779f9a7324030444f8557ef82",
+        "updater": "registry.functionberry.com/fozria-dist-updater@sha256:530164756732baaa6cdb982badd0e7a4852e93809adc70b66bffd485dd34ae11",
+        "agent": "registry.functionberry.com/fozria-dist-agent@sha256:16cebf976793ad0bd6f3255d7bce3066b90729517608e958f73bac160694995c",
+        "orchestrator": "registry.functionberry.com/fozria-dist-orchestrator@sha256:9962b1bdbf4a3d4c8836510a40daa0985dc6be4a486eccf44fc63d54033d6cba"
+      },
+      "composeSha256": "0e340af17c898e44b3469afb65c1340adc672a1df58b8657055a55c532c3c91d",
+      "migrationsSha256": "5209e86297ceacd0b38c1c267adfbefecd9f2942826206d5182712e5514d8099"
+    },
     {
       "version": "0.1.33",
       "publishedAt": "2026-12-30T23:36:09.328Z",
